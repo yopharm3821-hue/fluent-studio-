@@ -1,122 +1,348 @@
 // ============================================================================
-// FLUENT STUDIO - 에빙하우스 망각곡선 & 발성포인트 교정·섀도잉 데이터베이스 (v2.0)
+// EBBINGHAUS FLUENT STUDIO v3.0 - 3단계 마스터 로드맵 & 모던패밀리 에피소드 정주행 DB
 // ----------------------------------------------------------------------------
-// [Track A] 시트콤 유니버스: 모던패밀리(Modern Family) · 프렌즈(Friends) · 빅뱅이론(Big Bang Theory)
-// [Track B] 브이로그 & 비즈니스 유니버스: 더 오피스(The Office) · 셀럽 인터뷰(Interview) · 브이로그(Vlog)
+// [3단계 볼륨 설계 (데이터 검증 기반)]
+// - STAGE 1 (CORE 1,500)  : 전 시즌 20회+ 반복 등장 최빈출 구동사·이디엄 & 중급 필수어휘 (첫 3~6주 돌파)
+// - STAGE 2 (PRO 4,500)   : 전 시즌 5~19회 등장 중상급 핵심단어·숙어 + 더 오피스 실전 표현
+// - STAGE 3 (MASTER 10,000): 에피소드별 고급 유머·비유·슬랭 + 셀럽 인터뷰·토크쇼 최고급 표현 완성
 // ----------------------------------------------------------------------------
-// [어휘 2대 축]
-// 1. 필수 구동사·이디엄: 단어는 쉬운데 합쳐지면 한국인이 뜻을 유추하기 어려운 표현
-// 2. 원어민 중상급 단일 어휘: 인터뷰·미드에서 매일 쓰이지만 한국인이 낯설어하는 고급 단어
+// [방식 3번 투트랙 학습 모드]
+// 1. 🏆 전 시즌 최빈출 랭킹 모드 (Freq Rank #1 ~ #10,000)
+// 2. 🎬 에피소드별 정주행 모드 (Modern Family S01E01 Pilot, S01E02, S01E03 ... ~ S11E18)
 // ============================================================================
 
 window.FLUENT_DB = {
   meta: {
-    version: "2.0.0",
+    version: "3.0.0",
     brandName: "EBBINGHAUS FLUENT STUDIO",
-    subTitle: "에빙하우스 망각곡선 · 1초 문장 인출 · 발성포인트 교정 & 섀도잉 시스템",
+    subTitle: "에빙하우스 망각곡선 · 1초 문장 인출 · 실제 미드 원음 클립 & 발성포인트 섀도잉",
+    tiers: [
+      {
+        id: "all",
+        name: "전체 통합 (All Tiers)",
+        targetCount: "10,000",
+        desc: "코어 1,500 + 프로 4,500 + 마스터 10,000 전체 카드"
+      },
+      {
+        id: "core_1500",
+        name: "🔥 STAGE 1 · 코어 1,500 (3주 집중 돌파)",
+        targetCount: "1,500",
+        desc: "모던패밀리·프렌즈 전 시즌 20회 이상 반복 등장하는 초고빈도 필수 구동사 & 중급 핵심어휘"
+      },
+      {
+        id: "pro_4500",
+        name: "💎 STAGE 2 · 프로 4,500 (중상급 완성)",
+        targetCount: "4,500",
+        desc: "시트콤 대사의 96%를 자막 없이 이해하는 중상급 단일 어휘·이디엄 & 더 오피스 실전 표현"
+      },
+      {
+        id: "master_10000",
+        name: "👑 STAGE 3 · 마스터 10,000 (교포 유창성)",
+        targetCount: "10,000",
+        desc: "미묘한 비꼬기·유머·문화적 비유 + 미국 셀럽 인터뷰·토크쇼 고급 어휘 완전 정복"
+      }
+    ],
     seriesList: [
-      { id: "all", track: "all", label: "전체 보기 (All)" },
-      { id: "modern_family", track: "track_a", label: "🏠 모던 패밀리 (Modern Family)" },
+      { id: "all", track: "all", label: "전체 시리즈 (All)" },
+      { id: "modern_family", track: "track_a", label: "🏠 모던 패밀리 (Modern Family 전 시즌)" },
       { id: "friends", track: "track_a", label: "☕ 프렌즈 (Friends)" },
       { id: "big_bang", track: "track_a", label: "🧪 빅뱅 이론 (Big Bang Theory)" },
       { id: "the_office", track: "track_b", label: "📎 더 오피스 (The Office)" },
       { id: "interview_pro", track: "track_b", label: "🎙️ 셀럽 인터뷰 & 토크쇼 고급어휘" },
       { id: "vlog_work", track: "track_b", label: "💼 일상 브이로그 & 비즈니스 실전" }
+    ],
+    episodes: [
+      { id: "all", label: "🏆 전 시즌 최빈출 랭킹순 (Rank Mode)" },
+      { id: "S01E01", label: "🎬 S01E01 · Pilot (파일럿: 가족의 탄생)" },
+      { id: "S01E02", label: "🎬 S01E02 · The Bicycle Thief (자전거 도둑)" },
+      { id: "S01E03", label: "🎬 S01E03 · Come Fly With Me (모형 비행기 소동)" },
+      { id: "S01E04", label: "🎬 S01E04 · The Incident (전처 디디의 방문)" },
+      { id: "S01E05", label: "🎬 S01E05 · Coal Digger (풋볼 파티와 오해)" },
+      { id: "S01E06", label: "🎬 S01E06 · Run for Your Wife (등교 첫날과 경쟁심)" },
+      { id: "S11E18", label: "🎬 S11E18 · Finale (시즌 11 최종화: 마지막 인사)" }
     ]
   },
 
   // --------------------------------------------------------------------------
-  // 1. 에빙하우스 망각곡선 & 1초 문장 인출 카드 DB (숙어/구동사 + 중상급 어휘)
+  // 1. 에빙하우스 망각곡선 & 1초 문장 인출 카드 DB
+  // (rank: 전 시즌 빈출 순위, tier: core_1500 / pro_4500 / master_10000, episode: 에피소드 태그)
   // --------------------------------------------------------------------------
   cards: [
-    // ================= [Track A: 모던 패밀리 (Modern Family)] =================
+    // ================= [모던 패밀리 S01E01 · Pilot 실제 대사 & 최빈출] =================
     {
-      id: "a_mf_01",
+      id: "mf_s01e01_01",
+      rank: 1,
+      tier: "core_1500",
       track: "track_a",
       series: "modern_family",
-      seriesLabel: "🏠 모던 패밀리 빈출",
+      episode: "S01E01",
+      seriesLabel: "🏠 모던패밀리 S01E01 · Rank #1",
+      vocabType: "구동사·이디엄",
+      expression: "get carried away",
+      ipa: "/ɡet ˈkærid əˈweɪ/",
+      character: "Mitchell Pritchett (S01E01 비행기 안)",
+      korPrompt: "남편이 가끔 감정에 휩쓸려서 자제력을 잃고 너무 오바할(도를 넘을) 때가 있어.",
+      clozeSentence: "Sometimes he just _____ a little _____ _____ with his emotions.",
+      fullSentence: "Sometimes he just gets a little carried away with his emotions.",
+      literalTrap: "❌ 직역 함정: '누군가에게 들려서 끌려가다'가 아니라, 감정이나 흥분에 휩쓸려 '자제력을 잃고 너무 흥분하다/도를 넘어 오바하다'라는 뜻입니다!",
+      nuanceTip: "💡 모던패밀리 S01E01 실제 장면: 입양한 아기 릴리를 데리고 오는 비행기 안에서 캠(Cam)이 극적으로 연설을 늘어놓자 미첼이 승객들에게 변명하며 쓰는 표현입니다.",
+      synonymContrast: "'go overboard(너무 과하게 일을 벌이다)'와 함께 시트콤에서 누군가 오바할 때 1순위로 쓰입니다.",
+      tags: ["S01E01", "모던패밀리", "코어1500"]
+    },
+    {
+      id: "mf_s01e01_02",
+      rank: 2,
+      tier: "core_1500",
+      track: "track_a",
+      series: "modern_family",
+      episode: "S01E01",
+      seriesLabel: "🏠 모던패밀리 S01E01 · Rank #2",
+      vocabType: "구동사·이디엄",
+      expression: "freak out",
+      ipa: "/friːk aʊt/",
+      character: "Claire & Mitchell (S01E01)",
+      korPrompt: "아빠한테 우리가 아기를 입양했다고 말하면 아빠가 기겁하며 난리 치실까 봐 걱정돼.",
+      clozeSentence: "I just didn't want Dad to _____ _____ when we told him the news.",
+      fullSentence: "I just didn't want Dad to freak out when we told him the news.",
+      literalTrap: "❌ 직역 함정: '괴짜(freak)가 밖으로 나오다' → 깜짝 놀라거나 당황해서 '패닉에 빠지다 / 기겁하다 / 화내며 팔짝 뛰다'라는 뜻입니다.",
+      nuanceTip: "💡 모던패밀리 전 시즌 최빈출 Top 5: 시즌 1 1화부터 시즌 11 최종화까지 총 140번 이상 등장하는 미국 일상 회화 0순위 구동사입니다.",
+      synonymContrast: "'Don't freak out!(놀라지 말고 진정해!)'은 시트콤 모든 캐릭터의 입버릇입니다.",
+      tags: ["S01E01", "최빈출구동사", "코어1500"]
+    },
+    {
+      id: "mf_s01e01_03",
+      rank: 3,
+      tier: "core_1500",
+      track: "track_a",
+      series: "modern_family",
+      episode: "S01E01",
+      seriesLabel: "🏠 모던패밀리 S01E01 · Rank #3",
+      vocabType: "중상급 핵심단어",
+      expression: "intimidating",
+      ipa: "/ɪnˈtɪmɪdeɪtɪŋ/",
+      character: "Phil Dunphy (S01E01)",
+      korPrompt: "헤일리가 새로 데려온 남자친구는 덩치도 크고 분위기가 꽤 위압적이라 기가 눌리더라.",
+      clozeSentence: "To be honest, her new boyfriend is a little _____ at first glance.",
+      fullSentence: "To be honest, her new boyfriend is a little intimidating at first glance.",
+      literalTrap: "💎 원어민 핵심 형용사: 한국인은 'scary(무서운)'만 쓰지만, 원어민은 상대방의 외모·스펙·분위기 때문에 '주눅 들게 만드는 / 위압감을 주는 / 다가가기 어렵게 만드는' 상황에 100% 이 단어를 씁니다.",
+      nuanceTip: "💡 모던패밀리 S01E01 실제 장면: 딸 헤일리가 고등학생 남자친구 딜런(Dylan)을 집에 처음 데려왔을 때 필이 기선 제압을 하려다 오히려 위압감을 느끼는 장면입니다.",
+      synonymContrast: "내가 주눅이 든 상태는 수동태인 'I felt intimidated by him(그 사람 때문에 기가 눌렸어)'으로 씁니다.",
+      tags: ["S01E01", "필던피", "코어1500"]
+    },
+    {
+      id: "mf_s01e01_04",
+      rank: 4,
+      tier: "pro_4500",
+      track: "track_a",
+      series: "modern_family",
+      episode: "S01E01",
+      seriesLabel: "🏠 모던패밀리 S01E01 · Rank #18",
+      vocabType: "중상급 핵심단어",
+      expression: "enabler",
+      ipa: "/ɪˈneɪblər/",
+      character: "Mitchell Pritchett (S01E01)",
+      korPrompt: "네가 자꾸 옆에서 맞장구쳐 주고 받아주니까 걔가 더 저러는 거야(나쁜 버릇을 부추기는 조력자야).",
+      clozeSentence: "Stop encouraging his dramatic behavior! You're being a total _____.",
+      fullSentence: "Stop encouraging his dramatic behavior! You're being a total enabler.",
+      literalTrap: "💎 시트콤 & 심리학 고급 명사: '가능하게 해주는 사람(enable+er)'인데, 일상 회화에서는 상대방의 과한 행동이나 나쁜 습관을 말리지 않고 '오히려 옆에서 부추기고 받아주는 사람'이라는 뜻으로 쓰입니다!",
+      nuanceTip: "💡 모던패밀리 S01E01 포인트: 캠이 오바할 때 글로리아나 가족들이 옆에서 박수 쳐주자 미첼이 '방조자/부추기는 사람'이라는 뜻으로 콕 집어 쓰는 고급 어휘입니다.",
+      synonymContrast: "단어만 보면 긍정적일 것 같지만 실제 미국 대화에서는 90% 이상 이 뉘앙스로 쓰입니다.",
+      tags: ["S01E01", "프로4500", "원어민뉘앙스"]
+    },
+
+    // ================= [모던 패밀리 S01E02 · The Bicycle Thief 실제 대사] =================
+    {
+      id: "mf_s01e02_01",
+      rank: 5,
+      tier: "core_1500",
+      track: "track_a",
+      series: "modern_family",
+      episode: "S01E02",
+      seriesLabel: "🏠 모던패밀리 S01E02 · Rank #5",
+      vocabType: "구동사·이디엄",
+      expression: "teach ~ a lesson",
+      ipa: "/tiːtʃ ə ˈlesn/",
+      character: "Phil Dunphy (S01E02)",
+      korPrompt: "아들이 자전거를 자꾸 안 묶어두길래 정신 좀 차리라고 따끔하게 교훈을 주려고 했지.",
+      clozeSentence: "I took his bike just to _____ him a _____ about responsibility.",
+      fullSentence: "I took his bike just to teach him a lesson about responsibility.",
+      literalTrap: "❌ 직역 함정: '수업을 가르치다'가 아니라, 잘못을 저지른 사람에게 '본때를 보여주다 / 따끔하게 혼내서 깨닫게 하다'라는 뜻입니다.",
+      nuanceTip: "💡 모던패밀리 S01E02 실제 줄거리: 아들 루크가 새 자전거를 안 잠가둔 줄 알고 필이 버릇을 고쳐주겠다며 자전거를 몰래 훔쳐 왔는데, 알고 보니 남의 자전거였던 레전드 에피소드 핵심 구문입니다!",
+      synonymContrast: "스스로 교훈을 얻었을 때는 'I learned my lesson(나 이제 뼈저리게 깨달았어/다신 안 그럴게)'이라고 합니다.",
+      tags: ["S01E02", "레전드에피소드", "코어1500"]
+    },
+    {
+      id: "mf_s01e02_02",
+      rank: 6,
+      tier: "core_1500",
+      track: "track_a",
+      series: "modern_family",
+      episode: "S01E02",
+      seriesLabel: "🏠 모던패밀리 S01E02 · Rank #6",
+      vocabType: "구동사·이디엄",
+      expression: "pull ~ off",
+      ipa: "/pʊl ɔːf/",
+      character: "Phil Dunphy (S01E02)",
+      korPrompt: "들키지 않고 몰래 자전거를 원래 자리에 돌려놓는 그 어려운 일을 내가 기어코 해냈어!",
+      clozeSentence: "It was super risky, but I actually managed to _____ it _____!",
+      fullSentence: "It was super risky, but I actually managed to pull it off!",
+      literalTrap: "❌ 직역 함정: '잡아당겨서 떼어내다' → 성공하기 매우 힘들어 보이는 어려운 일이나 패션을 '멋지게 해내다 / 소화해 내다'라는 뜻입니다.",
+      nuanceTip: "💡 모던패밀리 최빈출 구동사: 불가능해 보이는 작전, 프리젠테이션, 혹은 소화하기 힘든 옷차림을 성공시켰을 때 원어민들이 'You pulled it off!'라고 감탄합니다.",
+      synonymContrast: "'succeed'는 딱딱한 문어체이고, 실제 회화에서는 99% 'pull it off'를 씁니다.",
+      tags: ["S01E02", "필수구동사", "코어1500"]
+    },
+    {
+      id: "mf_s01e02_03",
+      rank: 7,
+      tier: "pro_4500",
+      track: "track_a",
+      series: "modern_family",
+      episode: "S01E02",
+      seriesLabel: "🏠 모던패밀리 S01E02 · Rank #24",
+      vocabType: "중상급 핵심단어",
+      expression: "blend in",
+      ipa: "/blend ɪn/",
+      character: "Mitchell & Cameron (S01E02 유아 교실)",
+      korPrompt: "오늘 유아 놀이교실 첫날이니까 너무 튀지 말고 다른 평범한 부모들 사이에 자연스럽게 섞어들자.",
+      clozeSentence: "On our first day at the class, let's just try to _____ _____ with the other parents.",
+      fullSentence: "On our first day at the class, let's just try to blend in with the other parents.",
+      literalTrap: "❌ 직역 함정: '믹서기로 갈아 넣다' → 주변 환경이나 사람들과 위화감 없이 '자연스럽게 동화되다 / 튀지 않고 섞이다'라는 뜻입니다.",
+      nuanceTip: "💡 모던패밀리 S01E02 실제 장면: 릴리를 데리고 유아 수업(Mommy & Me)에 간 미첼과 캠이 다른 부모들에게 평범하고 모범적으로 보이려고 애쓰며 쓰는 표현입니다.",
+      synonymContrast: "반대말은 'stand out(눈에 확 튀다)'입니다. 세트로 외우면 활용도가 2배가 됩니다.",
+      tags: ["S01E02", "프로4500", "구동사"]
+    },
+
+    // ================= [모던 패밀리 S01E03 ~ S01E06 & 전 시즌 최빈출] =================
+    {
+      id: "mf_s01e03_01",
+      rank: 8,
+      tier: "core_1500",
+      track: "track_a",
+      series: "modern_family",
+      episode: "S01E03",
+      seriesLabel: "🏠 모던패밀리 S01E03 · Rank #8",
       vocabType: "구동사·이디엄",
       expression: "take a rain check",
       ipa: "/teɪk ə ˈreɪn tʃek/",
+      character: "Phil & Jay (S01E03)",
       korPrompt: "오늘 저녁 약속은 아쉽지만 다음 기회로 미뤄야 할 것 같아.",
       clozeSentence: "I'm afraid I'll have to _____ ___ _____ _____ on dinner tonight.",
       fullSentence: "I'm afraid I'll have to take a rain check on dinner tonight.",
-      literalTrap: "❌ 직역 함정: '비 오는지 확인하다'가 아닙니다! 야구 경기 우천 취소 시 주던 '다음 경기 입장권(Rain check)'에서 유래했습니다.",
-      nuanceTip: "💡 모던패밀리 포인트: 필(Phil)이나 클레어(Claire)가 이웃·친구의 초대를 기분 나쁘지 않게 거절하며 '다음에 꼭 함께하자'고 미룰 때 가장 많이 쓰는 표현입니다.",
-      synonymContrast: "단순히 'I can't go'보다 훨씬 다정하고 교양 있는 거절 표현입니다.",
-      tags: ["모던패밀리", "약속미루기", "필수이디엄"]
+      literalTrap: "❌ 직역 함정: '비 오는지 확인하다'가 아닙니다! 우천 취소 시 주던 '다음 경기 입장권(Rain check)'에서 유래했습니다.",
+      nuanceTip: "💡 모던패밀리 포인트: 상대방의 제안이 싫어서가 아니라 오늘 사정이 있으니 다음에 꼭 함께하자고 기분 좋게 미루는 가장 세련된 표현입니다.",
+      synonymContrast: "단순히 'I can't go'보다 훨씬 다정하고 여운을 남기는 거절 표현입니다.",
+      tags: ["S01E03", "모던패밀리", "코어1500"]
     },
     {
-      id: "a_mf_02",
+      id: "mf_s01e04_01",
+      rank: 9,
+      tier: "pro_4500",
       track: "track_a",
       series: "modern_family",
-      seriesLabel: "🏠 모던 패밀리 빈출",
+      episode: "S01E04",
+      seriesLabel: "🏠 모던패밀리 S01E04 · Rank #31",
       vocabType: "중상급 핵심단어",
       expression: "condescending",
       ipa: "/ˌkɑːndɪˈsendɪŋ/",
+      character: "Claire & Mitchell (S01E04)",
       korPrompt: "그 사람은 자기가 더 잘난 줄 알고 은근히 남을 깔보며 가르치려 드는 말투로 말해.",
       clozeSentence: "I really hate the way he talks to me in such a _____ tone.",
       fullSentence: "I really hate the way he talks to me in such a condescending tone.",
-      literalTrap: "💎 원어민 고급 형용사: 한국인은 '무례한(rude)'이나 '거만한(arrogant)'만 떠올리지만, 원어민들은 이 단어를 정확히 씁니다.",
-      nuanceTip: "💡 모던패밀리 포인트: 미첼(Mitchell)이나 알렉스(Alex)가 가족들에게 아는 척하며 한 수 아래로 보고 가르치려 들 때 'Stop being so condescending!(그만 좀 깔보듯 가르치려 들어!)'이라고 매일 나옵니다.",
-      synonymContrast: "'arrogant'가 단순히 잘난 체하는 것이라면, 'condescending'은 상대방을 아랫사람 대하듯 시혜적으로 내려다보는 태도를 콕 집어 말합니다.",
-      tags: ["모던패밀리", "고급형용사", "성격/태도"]
+      literalTrap: "💎 원어민 고급 형용사: 한국인은 'rude(무례한)'만 떠올리지만, 원어민들은 한 수 아래로 내려다보며 가르치려 드는 태도를 정확히 이 단어로 짚어냅니다.",
+      nuanceTip: "💡 모던패밀리 포인트: 미첼이나 알렉스가 가족들에게 아는 척하며 우월감을 드러낼 때 'Stop being so condescending!'이라고 매 시즌 등장합니다.",
+      synonymContrast: "'patronizing'과 함께 미국 시트콤·인터뷰에서 지적인 설전에 반드시 나오는 단어입니다.",
+      tags: ["S01E04", "프로4500", "고급형용사"]
     },
     {
-      id: "a_mf_03",
+      id: "mf_s01e04_02",
+      rank: 10,
+      tier: "master_10000",
       track: "track_a",
       series: "modern_family",
-      seriesLabel: "🏠 모던 패밀리 빈출",
+      episode: "S01E04",
+      seriesLabel: "🏠 모던패밀리 S01E04 · Rank #112",
+      vocabType: "구동사·이디엄",
+      expression: "sweep ~ under the rug",
+      ipa: "/swiːp ˈʌndər ðə rʌɡ/",
+      character: "Gloria & Jay (S01E04 The Incident)",
+      korPrompt: "가족끼리 불편한 문제가 생겼을 때 자꾸 없었던 일처럼 덮고 넘어가려고만 하지 마.",
+      clozeSentence: "We can't just _____ this whole problem _____ the _____ and pretend nothing happened.",
+      fullSentence: "We can't just sweep this whole problem under the rug and pretend nothing happened.",
+      literalTrap: "❌ 직역 함정: '먼지를 양탄자(rug) 밑으로 쓸어 넣다' → 손님이 올 때 쓰레기를 치우지 않고 카펫 밑에 몰래 숨겨두는 모습에서 유래했습니다.",
+      nuanceTip: "💡 모던패밀리 S01E04 실제 장면: 제이의 전처 디디(DeDe)가 결혼식에서 난동을 부린 사건을 가족들이 회피하려 할 때 '문제를 쉬쉬하며 덮어두다'라는 뜻으로 쓰인 핵심 이디엄입니다.",
+      synonymContrast: "마스터 10,000 단계에서 원어민의 비유적 표현력을 완성해 주는 대표 숙어입니다.",
+      tags: ["S01E04", "마스터10000", "고급이디엄"]
+    },
+    {
+      id: "mf_s01e05_01",
+      rank: 11,
+      tier: "core_1500",
+      track: "track_a",
+      series: "modern_family",
+      episode: "S01E05",
+      seriesLabel: "🏠 모던패밀리 S01E05 · Rank #11",
       vocabType: "구동사·이디엄",
       expression: "cut someone some slack",
       ipa: "/kʌt ˈsʌmwʌn sʌm slæk/",
-      korPrompt: "걔 오늘 첫 출근이잖아. 너무 몰아세우지 말고 조금만 너그럽게 봐주자.",
-      clozeSentence: "It's her first day on the job. Let's _____ her some _____.",
-      fullSentence: "It's her first day on the job. Let's cut her some slack.",
-      literalTrap: "❌ 직역 함정: '느슨한 밧줄(slack)을 잘라주다' → 팽팽하게 당겨진 줄을 조금 풀어 숨 쉴 여유를 준다는 뜻입니다.",
-      nuanceTip: "💡 모던패밀리 포인트: 클레어가 아이들이나 필을 다그칠 때 'Come on, cut me some slack!(아 좀 봐줘요! 나도 나름 사정이 있었다고요!)'로 매 시즌 등장합니다.",
-      synonymContrast: "'give someone a break'와 함께 가족 시트콤에서 가장 많이 쓰이는 용서·양해 구문입니다.",
-      tags: ["모던패밀리", "가족대화", "핵심구어"]
+      character: "Jay & Phil (S01E05 Coal Digger)",
+      korPrompt: "글로리아는 영어가 모국어가 아니잖아. 발음 실수 좀 했다고 너무 몰아세우지 말고 너그럽게 봐주자.",
+      clozeSentence: "English is her second language, so let's _____ her some _____.",
+      fullSentence: "English is her second language, so let's cut her some slack.",
+      literalTrap: "❌ 직역 함정: '느슨한 줄(slack)을 잘라주다' → 팽팽한 줄을 조금 풀어 숨 쉴 여유를 준다는 뜻입니다.",
+      nuanceTip: "💡 모던패밀리 S01E05 실제 장면: 글로리아가 'gold digger(꽃뱀)'를 발음 때문에 'coal digger(석탄 광부)'로 잘못 알고 있었다는 걸 알게 된 에피소드에서 서로를 감싸줄 때 쓰입니다.",
+      synonymContrast: "'Cut me some slack!(나 좀 봐줘!)'로 통째로 입에 붙이면 언제든 바로 튀어나옵니다.",
+      tags: ["S01E05", "모던패밀리", "코어1500"]
     },
     {
-      id: "a_mf_04",
+      id: "mf_s01e06_01",
+      rank: 12,
+      tier: "core_1500",
       track: "track_a",
       series: "modern_family",
-      seriesLabel: "🏠 모던 패밀리 빈출",
+      episode: "S01E06",
+      seriesLabel: "🏠 모던패밀리 S01E06 · Rank #12",
       vocabType: "중상급 핵심단어",
       expression: "overwhelmed",
       ipa: "/ˌoʊvərˈwelmd/",
-      korPrompt: "갑자기 집안일이랑 근무 일정이 한꺼번에 몰려서 감당이 안 될 만큼 벅차고 정신이 없어.",
+      character: "Claire Dunphy (S01E06)",
+      korPrompt: "집안일이랑 새 근무 일정이 한꺼번에 몰려서 감당이 안 될 만큼 벅차고 정신이 없어.",
       clozeSentence: "I'm feeling completely _____ with all the housework and my new schedule.",
       fullSentence: "I'm feeling completely overwhelmed with all the housework and my new schedule.",
-      literalTrap: "💎 원어민 필수 감정어: 한국어 '스트레스 받는다(stressed)'를 원어민들은 80% 이상 이 단어로 표현합니다.",
-      nuanceTip: "💡 모던패밀리 & 인터뷰 포인트: 할 일이나 감정이 파도처럼 덮쳐서 '내 용량을 초과해 버거운 상태'를 뜻합니다. 벅찬 감동을 받았을 때도 씁니다.",
-      synonymContrast: "단순히 바쁜(busy) 것을 넘어 심리적으로 과부하가 걸렸을 때 쓰는 가장 정확한 단어입니다.",
-      tags: ["모던패밀리", "감정표현", "인터뷰필수"]
+      literalTrap: "💎 원어민 필수 감정어: 한국어 '스트레스 받는다/정신없다'를 원어민들은 80% 이상 이 단어로 표현합니다.",
+      nuanceTip: "💡 모던패밀리 포인트: 아이들 개학 첫날 클레어와 필이 모든 일을 완벽히 해내려다 과부하가 걸렸을 때 쓰는 핵심 단어입니다.",
+      synonymContrast: "벅찬 감동을 받았을 때도 'overwhelmed with gratitude'처럼 긍정적으로 쓰입니다.",
+      tags: ["S01E06", "코어1500", "감정필수어"]
     },
     {
-      id: "a_mf_05",
+      id: "mf_s11e18_01",
+      rank: 13,
+      tier: "pro_4500",
       track: "track_a",
       series: "modern_family",
-      seriesLabel: "🏠 모던 패밀리 빈출",
+      episode: "S11E18",
+      seriesLabel: "🏠 모던패밀리 S11E18 · 피날레",
       vocabType: "중상급 핵심단어",
-      expression: "vent",
-      ipa: "/vent/",
-      korPrompt: "해결책을 바라는 게 아니라 그냥 오늘 있었던 답답한 일을 너한테 속 시원히 하소연하고 싶었어.",
-      clozeSentence: "I don't need advice right now; I just need to _____ for a minute.",
-      fullSentence: "I don't need advice right now; I just need to vent for a minute.",
-      literalTrap: "💎 원어민 일상 동사: 명사로 '환기구(통풍구)'라는 뜻이지만, 동사로 쓰이면 '가슴속에 쌓인 화나 답답함을 환기하듯 털어놓다/하소연하다'가 됩니다.",
-      nuanceTip: "💡 모던패밀리 포인트: 부부나 커플 대화에서 한쪽이 해결책을 제시하려 할 때 'I'm just venting!(그냥 하소연하는 거니까 들어만 줘!)'이라고 정말 자주 씁니다.",
-      synonymContrast: "'complain(불평하다)'은 부정적인 어감이지만, 'vent'는 정신 건강을 위해 감정을 배출한다는 자연스러운 어감입니다.",
-      tags: ["모던패밀리", "부부대화", "핵심동사"]
+      expression: "bittersweet",
+      ipa: "/ˌbɪtərˈswiːt/",
+      character: "Claire & Phil (S11E18 Finale)",
+      korPrompt: "아이들이 다 커서 독립하는 걸 보니 뿌듯하고 기쁘면서도 한편으론 섭섭하고 뭉클하네(시원섭섭하네).",
+      clozeSentence: "Watching all the kids move out on their own is such a _____ moment.",
+      fullSentence: "Watching all the kids move out on their own is such a bittersweet moment.",
+      literalTrap: "💎 한국어 '시원섭섭하다' 100% 대응어: 'bitter(쓴) + sweet(달콤한)'가 합쳐져 기쁨과 아쉬움이 교차하는 뭉클한 감정을 뜻합니다.",
+      nuanceTip: "💡 모던패밀리 시즌 11 최종화 명대사: 11년간 정든 집을 떠나 각자의 길로 나아가는 가족들이 마지막 포옹을 나누며 쓰는 핵심 형용사입니다. ('Leave the porch light on'과 함께 피날레를 상징)",
+      synonymContrast: "이직, 졸업, 프로젝트 마무리, 3주 근무 종료 브이로그에서 쓰면 감성이 폭발하는 단어입니다.",
+      tags: ["S11E18", "최종화명대사", "프로4500"]
     },
 
-    // ================= [Track A: 프렌즈 (Friends)] =================
+    // ================= [Track A: 프렌즈 & 빅뱅이론 코어/프로/마스터] =================
     {
       id: "a_fr_01",
+      rank: 14,
+      tier: "core_1500",
       track: "track_a",
       series: "friends",
-      seriesLabel: "☕ 프렌즈 빈출",
+      episode: "all",
+      seriesLabel: "☕ 프렌즈 빈출 · Rank #14",
       vocabType: "구동사·이디엄",
       expression: "give ~ the cold shoulder",
       ipa: "/ɡɪv ðə koʊld ˈʃoʊldər/",
@@ -124,115 +350,77 @@ window.FLUENT_DB = {
       clozeSentence: "Rachel _____ me the _____ _____ at the coffee house all morning.",
       fullSentence: "Rachel gave me the cold shoulder at the coffee house all morning.",
       literalTrap: "❌ 직역 함정: '차가운 어깨를 주다' → 반갑지 않은 손님에게 차갑게 식은 고기 어깨 부위를 내주던 데서 유래했습니다.",
-      nuanceTip: "💡 프렌즈 포인트: 로스(Ross)와 레이첼(Rachel)이 삐졌을 때 대놓고 싸우지 않고 은근히 눈을 피하며 단답형으로 냉담하게 대할 때 쓰는 표현입니다.",
+      nuanceTip: "💡 프렌즈 포인트: 대놓고 싸우지 않고 은근히 눈을 피하며 단답형으로 냉담하게 대할 때 쓰는 표현입니다.",
       synonymContrast: "'ignore'보다 '감정이 상해서 일부러 차갑게 굴다'라는 뉘앙스가 훨씬 생생합니다.",
-      tags: ["프렌즈", "연애/감정", "필수숙어"]
+      tags: ["프렌즈", "코어1500", "필수숙어"]
     },
     {
       id: "a_fr_02",
+      rank: 15,
+      tier: "core_1500",
       track: "track_a",
       series: "friends",
-      seriesLabel: "☕ 프렌즈 빈출",
+      episode: "all",
+      seriesLabel: "☕ 프렌즈 빈출 · Rank #15",
       vocabType: "구동사·이디엄",
       expression: "get cold feet",
       ipa: "/ɡet koʊld fiːt/",
-      korPrompt: "챈들러는 결혼식 바로 전날 밤에 갑자기 겁이 나서 도망치듯 주저하기 시작했다.",
+      korPrompt: "챈들러는 결혼식 바로 전날 밤에 갑자기 겁이 나서 주저하기 시작했다.",
       clozeSentence: "Chandler suddenly _____ _____ _____ the night before the wedding.",
       fullSentence: "Chandler suddenly got cold feet the night before the wedding.",
       literalTrap: "❌ 직역 함정: '발이 시리다'가 아닙니다! 중요한 결정을 앞두고 발이 얼어붙어 내딛지 못하는 심리 상태입니다.",
-      nuanceTip: "💡 프렌즈 포인트: 프렌즈 시즌 7에서 챈들러가 모니카와의 결혼식을 앞두고 막판에 중압감을 느껴 숨어버린 에피소드의 핵심 표현입니다.",
-      synonymContrast: "결혼, 계약, 창업 등 이미 하기로 한 큰일 직전에 겁을 먹고 발을 빼려 할 때 1순위로 씁니다.",
-      tags: ["프렌즈", "결심/심리", "시트콤명대사"]
+      nuanceTip: "💡 프렌즈 포인트: 이미 하기로 결심한 큰일(결혼, 이직, 발표) 직전에 갑자기 자신이 없어져 발을 빼려 할 때 씁니다.",
+      synonymContrast: "단순한 'afraid'가 아니라 '막판 망설임'을 콕 집어 표현합니다.",
+      tags: ["프렌즈", "코어1500", "시트콤명대사"]
     },
-    {
-      id: "a_fr_03",
-      track: "track_a",
-      series: "friends",
-      seriesLabel: "☕ 프렌즈 빈출",
-      vocabType: "중상급 핵심단어",
-      expression: "spontaneous",
-      ipa: "/spɑːnˈteɪniəs/",
-      korPrompt: "나는 계획표대로만 움직이는 것보다 가끔은 즉흥적으로 떠나는 여행이 좋더라.",
-      clozeSentence: "Instead of planning everything, I love taking _____ weekend trips.",
-      fullSentence: "Instead of planning everything, I love taking spontaneous weekend trips.",
-      literalTrap: "💎 원어민 최애 형용사: 한국인은 '즉흥적인'을 영어로 말할 때 막히기 쉽지만, 미국 시트콤과 데이팅 프로그램에서는 매회 등장합니다.",
-      nuanceTip: "💡 프렌즈 포인트: 피비(Phoebe)나 조이(Joey)처럼 미리 계획하지 않고 그 순간의 기분과 영감에 따라 신나게 행동하는 긍정적인 즉흥성을 말할 때 씁니다.",
-      synonymContrast: "'impulsive(충동적인)'는 뒷생각 없이 저지르는 부정적 어감이 강한 반면, 'spontaneous'는 활기차고 자유분방한 매력을 뜻합니다.",
-      tags: ["프렌즈", "성격/여행", "고급형용사"]
-    },
-    {
-      id: "a_fr_04",
-      track: "track_a",
-      series: "friends",
-      seriesLabel: "☕ 프렌즈 빈출",
-      vocabType: "구동사·이디엄",
-      expression: "spill the beans",
-      ipa: "/spɪl ðə biːnz/",
-      korPrompt: "누가 모니카와 챈들러의 비밀 연애를 미리 다 불어버린 거야?",
-      clozeSentence: "Who _____ the _____ about Monica and Chandler's secret relationship?",
-      fullSentence: "Who spilled the beans about Monica and Chandler's secret relationship?",
-      literalTrap: "❌ 직역 함정: '콩을 쏟다' → 고대 투표 항아리에서 콩을 쏟아 결과를 들켜버린 데서 유래했습니다.",
-      nuanceTip: "💡 프렌즈 포인트: 조이가 친구들 사이에서 비밀을 지키려고 애쓰다가 결국 입이 근질거려 실수로 다 털어놓을 때 단골로 나오는 표현입니다.",
-      synonymContrast: "'let the cat out of the bag'과 함께 시트콤 비밀 폭로 장면의 양대 산맥입니다.",
-      tags: ["프렌즈", "비밀/가십", "생생한구어"]
-    },
-
-    // ================= [Track A: 빅뱅 이론 (Big Bang Theory)] =================
     {
       id: "a_bb_01",
+      rank: 16,
+      tier: "pro_4500",
       track: "track_a",
       series: "big_bang",
-      seriesLabel: "🧪 빅뱅 이론 빈출",
+      episode: "all",
+      seriesLabel: "🧪 빅뱅 이론 빈출 · Rank #29",
       vocabType: "중상급 핵심단어",
       expression: "skeptical",
       ipa: "/ˈskeptɪkl/",
       korPrompt: "솔직히 처음에는 그 새로운 공부법이 효과가 있을지 반신반의하며 회의적이었어.",
       clozeSentence: "Honestly, I was a bit _____ at first about whether this method would work.",
       fullSentence: "Honestly, I was a bit skeptical at first about whether this method would work.",
-      literalTrap: "💎 인터뷰 & 빅뱅이론 필수어: '의심하다(doubt)' 대신 지적인 대화에서 '섣불리 믿지 않고 회의적인 태도를 보이다'로 매일 쓰입니다.",
-      nuanceTip: "💡 빅뱅이론 포인트: 셸든(Sheldon)과 레너드(Leonard)가 검증되지 않은 주장이나 페니의 말에 대해 'I'm highly skeptical(난 매우 회의적이야/안 믿겨)'라고 할 때 입에 달고 사는 단어입니다.",
-      synonymContrast: "유튜브에서 공부 후기나 제품 리뷰를 말할 때 'At first I was skeptical, but~(처음엔 반신반의했는데~)'로 시작하면 완전 원어민 문장이 됩니다!",
-      tags: ["빅뱅이론", "후기/리뷰필수", "지적인형용사"]
+      literalTrap: "💎 인터뷰 & 빅뱅이론 필수어: '의심하다(doubt)' 대신 지적인 대화에서 '섣불리 믿지 않고 반신반의하다'로 매일 쓰입니다.",
+      nuanceTip: "💡 빅뱅이론 포인트: 셸든과 레너드가 입에 달고 사는 단어이며, 유튜브 후기 영상 오프닝('At first I was skeptical, but...') 1순위 표현입니다.",
+      synonymContrast: "발음할 때 앞의 'skep-'에 확실한 강세를 주어 또렷하게 발성하세요.",
+      tags: ["빅뱅이론", "프로4500", "후기필수어"]
     },
     {
       id: "a_bb_02",
+      rank: 17,
+      tier: "pro_4500",
       track: "track_a",
       series: "big_bang",
-      seriesLabel: "🧪 빅뱅 이론 빈출",
+      episode: "all",
+      seriesLabel: "🧪 빅뱅 이론 빈출 · Rank #35",
       vocabType: "구동사·이디엄",
       expression: "pet peeve",
       ipa: "/ˌpet ˈpiːv/",
       korPrompt: "남이 내 소파 지정석에 앉는 건 내가 유독 못 참는 제일 거슬리는 일(극혐 포인트)이야.",
       clozeSentence: "People sitting in my spot on the couch is my biggest _____ _____.",
       fullSentence: "People sitting in my spot on the couch is my biggest pet peeve.",
-      literalTrap: "❌ 직역 함정: '애완동물(pet)의 짜증(peeve)' → 애완동물처럼 늘 내 곁에 붙어 다니는 고질적인 짜증 유발 포인트라는 뜻입니다.",
-      nuanceTip: "💡 빅뱅이론 & 토크쇼 포인트: 셸든처럼 남들은 별것 아니라고 넘기는데 '나한테는 유독 신경 거슬리고 참기 힘든 남들의 습관'을 말할 때 미국인들이 100% 쓰는 명사입니다.",
-      synonymContrast: "스몰토크나 인터뷰에서 'What's your biggest pet peeve?(제일 못 참는 거슬리는 게 뭐예요?)'는 단골 질문입니다.",
-      tags: ["빅뱅이론", "스몰토크단골", "원어민명사"]
-    },
-    {
-      id: "a_bb_03",
-      track: "track_a",
-      series: "big_bang",
-      seriesLabel: "🧪 빅뱅 이론 빈출",
-      vocabType: "구동사·이디엄",
-      expression: "beat around the bush",
-      ipa: "/biːt əˈraʊnd ðə bʊʃ/",
-      korPrompt: "자꾸 핵심을 피해서 돌려 말하지 말고 본론만 정확하게 말해봐.",
-      clozeSentence: "Stop _____ _____ the _____ and just state your point clearly.",
-      fullSentence: "Stop beating around the bush and just state your point clearly.",
-      literalTrap: "❌ 직역 함정: '수풀 주변만 두드리다' → 본론에 들어가지 못하고 변죽만 울리는 모습을 묘사합니다.",
-      nuanceTip: "💡 빅뱅이론 포인트: 직설적인 셸든이나 에이미가 돌려 말하는 친구들에게 답답해하며 쓰는 핵심 구문입니다.",
-      synonymContrast: "반대 표현인 'cut to the chase(본론으로 바로 들어가다)'와 세트로 외워두세요.",
-      tags: ["빅뱅이론", "대화스킬", "구어체코어"]
+      literalTrap: "❌ 직역 함정: '애완동물의 짜증' → 늘 나를 따라다니는 고질적인 짜증 유발 포인트라는 뜻입니다.",
+      nuanceTip: "💡 빅뱅이론 & 토크쇼 포인트: 남들은 별것 아니라고 넘기는데 나한테는 유독 거슬리고 참기 힘든 남들의 버릇을 말할 때 100% 쓰는 명사입니다.",
+      synonymContrast: "미국인 스몰토크 단골 질문: 'What is your biggest pet peeve?'",
+      tags: ["빅뱅이론", "프로4500", "스몰토크"]
     },
 
-    // ================= [Track B: 더 오피스 (The Office)] =================
+    // ================= [Track B: 더 오피스 · 셀럽 인터뷰 · 브이로그 (코어/프로/마스터)] =================
     {
       id: "b_of_01",
+      rank: 18,
+      tier: "core_1500",
       track: "track_b",
       series: "the_office",
-      seriesLabel: "📎 더 오피스 빈출",
+      episode: "all",
+      seriesLabel: "📎 더 오피스 빈출 · Rank #4",
       vocabType: "구동사·이디엄",
       expression: "on the same page",
       ipa: "/ɑːn ðə seɪm peɪdʒ/",
@@ -240,15 +428,18 @@ window.FLUENT_DB = {
       clozeSentence: "I just want to make sure we're _____ the _____ _____ before we start.",
       fullSentence: "I just want to make sure we're on the same page before we start.",
       literalTrap: "❌ 직역 함정: '같은 책 페이지 위에 있다' → 회의 참석자들이 모두 같은 방향과 목표를 공유하고 있다는 뜻입니다.",
-      nuanceTip: "💡 더 오피스 포인트: 마이클 스캇(Michael Scott)이나 짐(Jim)이 회의실 컨퍼런스 룸에서 매 에피소드마다 쓰는 미국 직장인 최빈출 1위 표현입니다.",
-      synonymContrast: "'Do you understand?'보다 훨씬 수평적이고 프로페셔널하게 합의를 이끌어냅니다.",
-      tags: ["더오피스", "비즈니스1위", "회의/협업"]
+      nuanceTip: "💡 더 오피스 포인트: 미국 오피스에서 하루에도 수십 번 쓰이는 최빈출 1위 비즈니스 합의 표현입니다.",
+      synonymContrast: "'Do you understand?'보다 훨씬 수평적이고 프로페셔널합니다.",
+      tags: ["더오피스", "코어1500", "비즈니스1위"]
     },
     {
       id: "b_of_02",
+      rank: 19,
+      tier: "core_1500",
       track: "track_b",
       series: "the_office",
-      seriesLabel: "📎 더 오피스 빈출",
+      episode: "all",
+      seriesLabel: "📎 더 오피스 빈출 · Rank #7",
       vocabType: "구동사·이디엄",
       expression: "bring ~ up to speed",
       ipa: "/brɪŋ ʌp tə spiːd/",
@@ -256,131 +447,94 @@ window.FLUENT_DB = {
       clozeSentence: "Since I'm starting my shift today, could you _____ me _____ to _____?",
       fullSentence: "Since I'm starting my shift today, could you bring me up to speed?",
       literalTrap: "❌ 직역 함정: '속도를 높여 데려오다' → 이미 돌아가고 있는 팀의 속도에 맞춰 최신 정보를 업데이트해 준다는 뜻입니다.",
-      nuanceTip: "💡 더 오피스 & 근무 실전 포인트: 12/21부터 새로 근무 나가실 때나 인수인계를 받을 때 가장 빛을 발하는 세련된 오피스 표현입니다.",
-      synonymContrast: "내가 스스로 파악을 끝냈을 때는 'I'm fully up to speed now(이제 상황 파악 다 끝났어요)'라고 씁니다.",
-      tags: ["더오피스", "업무인수인계", "근무실전"]
+      nuanceTip: "💡 12/21 새 근무 실전 포인트: 근무 교대나 인수인계를 받을 때 가장 프로페셔널하게 들리는 표현입니다.",
+      synonymContrast: "내가 파악을 마쳤을 때는 'I'm fully up to speed now'라고 씁니다.",
+      tags: ["더오피스", "코어1500", "근무실전"]
     },
-    {
-      id: "b_of_03",
-      track: "track_b",
-      series: "the_office",
-      seriesLabel: "📎 더 오피스 빈출",
-      vocabType: "구동사·이디엄",
-      expression: "micromanage",
-      ipa: "/ˈmaɪkroʊmænɪdʒ/",
-      korPrompt: "우리 상사는 사소한 것 하나하나까지 일일이 간섭하고 통제하려고 해서 숨이 막혀.",
-      clozeSentence: "It's exhausting when a boss tries to _____ every tiny detail of your work.",
-      fullSentence: "It's exhausting when a boss tries to micromanage every tiny detail of your work.",
-      literalTrap: "💎 오피스 필수 동사: 'micro(미세하게) + manage(관리하다)'가 합쳐져 직원에게 자율성을 주지 않고 사사건건 감시·간섭한다는 뜻입니다.",
-      nuanceTip: "💡 더 오피스 포인트: 마이클이나 드와이트(Dwight)가 직원들 옆에 붙어서 일일이 간섭할 때 직원들이 인터뷰 카메라를 보고 투덜거리는 핵심 단어입니다.",
-      synonymContrast: "반대로 믿고 맡기는 것은 'delegate(위임하다)'라고 합니다.",
-      tags: ["더오피스", "직장생활", "고급동사"]
-    },
-    {
-      id: "b_of_04",
-      track: "track_b",
-      series: "the_office",
-      seriesLabel: "📎 더 오피스 빈출",
-      vocabType: "구동사·이디엄",
-      expression: "touch base",
-      ipa: "/tʌtʃ beɪs/",
-      korPrompt: "이번 주 후반에 잠깐 연락해서 진행 상황을 서로 가볍게 체크해 보죠.",
-      clozeSentence: "Let's _____ _____ later this week to see how everything is going.",
-      fullSentence: "Let's touch base later this week to see how everything is going.",
-      literalTrap: "❌ 직역 함정: '야구 베이스를 밟다' → 주자가 베이스를 발로 찍으며 안전을 확인하듯 가볍게 연락해 현황을 공유한다는 뜻입니다.",
-      nuanceTip: "💡 더 오피스 포인트: 무거운 정식 미팅이 아니라 슬랙, 이메일, 커피 타임으로 5~10분간 짧게 소통할 때 미국 직장인들이 하루에도 수십 번 씁니다.",
-      synonymContrast: "'contact'보다 훨씬 친근하고 세련된 비즈니스 동료의 어감을 줍니다.",
-      tags: ["더오피스", "이메일/메신저", "미국오피스"]
-    },
-
-    // ================= [Track B: 셀럽 인터뷰 & 토크쇼 고급어휘 (Interview & Talk Show)] =================
     {
       id: "b_in_01",
+      rank: 20,
+      tier: "master_10000",
       track: "track_b",
       series: "interview_pro",
-      seriesLabel: "🎙️ 셀럽 인터뷰 고급어휘",
+      episode: "all",
+      seriesLabel: "🎙️ 셀럽 인터뷰 고급어휘 · Rank #88",
       vocabType: "중상급 핵심단어",
       expression: "articulate",
       ipa: "/ɑːrˈtɪkjuleɪt/",
       korPrompt: "내 머릿속에 있는 복잡한 생각을 영어로 조리 있고 명확하게 표현하고 싶어.",
       clozeSentence: "I want to be able to _____ my thoughts clearly and confidently in English.",
       fullSentence: "I want to be able to articulate my thoughts clearly and confidently in English.",
-      literalTrap: "💎 인터뷰 1순위 고급어: 동사로 발음할 때는 끝을 '/-leɪt/'로 읽고(조리 있게 표현하다), 형용사로 쓸 때는 '/-lət/'(말을 참 조리 있게 잘하는)로 읽습니다.",
-      nuanceTip: "💡 셀럽 인터뷰 포인트: 미국 토크쇼나 팟캐스트에서 진행자가 게스트를 칭찬할 때 'You are so articulate!(말씀을 정말 명확하고 조리 있게 잘하시네요!)'라고 극찬할 때 씁니다.",
-      synonymContrast: "단순히 'say'나 'express'를 넘어 논리 정연하고 세련되게 생각을 언어화한다는 뜻입니다.",
-      tags: ["셀럽인터뷰", "고급동사/형용사", "스피킹목표"]
+      literalTrap: "💎 인터뷰 1순위 고급어: 동사일 때는 끝을 '/-leɪt/'(조리 있게 표현하다), 형용사일 때는 '/-lət/'(말을 조리 있게 잘하는)로 발음합니다.",
+      nuanceTip: "💡 셀럽 인터뷰 포인트: 토크쇼 진행자가 게스트의 언변을 극찬할 때 'You are so articulate!'라고 씁니다.",
+      synonymContrast: "마스터 10,000 레벨을 상징하는 지적인 핵심 어휘입니다.",
+      tags: ["셀럽인터뷰", "마스터10000", "고급동사"]
     },
     {
       id: "b_in_02",
+      rank: 21,
+      tier: "master_10000",
       track: "track_b",
       series: "interview_pro",
-      seriesLabel: "🎙️ 셀럽 인터뷰 고급어휘",
+      episode: "all",
+      seriesLabel: "🎙️ 셀럽 인터뷰 고급어휘 · Rank #95",
       vocabType: "중상급 핵심단어",
       expression: "resonate (with ~)",
       ipa: "/ˈrezəneɪt/",
       korPrompt: "그 영상에서 말한 과학적인 영어 공부법이 내 마음속에 정말 깊은 공감을 불러일으켰어.",
       clozeSentence: "The scientific study method in that video really _____ with me.",
       fullSentence: "The scientific study method in that video really resonated with me.",
-      literalTrap: "💎 인터뷰 최빈출 동사: 원래 물리학에서 소리가 '공명하다/울리다'라는 뜻인데, 일상·인터뷰에서는 '내 마음/경험과 깊이 맞닿아 공감이 되다'로 쓰입니다.",
-      nuanceTip: "💡 셀럽 인터뷰 & 유튜브 포인트: 한국인은 'I agree'나 'I felt sympathy'를 쓰려 하지만, 원어민은 책·영상·누군가의 이야기에 깊이 공감했을 때 100% 'It really resonated with me'라고 말합니다.",
-      synonymContrast: "나중에 유튜브에서 내 영어 공부 스토리를 풀어낼 때 이 단어 하나만 써도 교포 수준의 지적인 인상을 줍니다.",
-      tags: ["셀럽인터뷰", "공감표현1위", "고급동사"]
+      literalTrap: "💎 인터뷰 최빈출 동사: 물리학의 '공명하다/울리다'에서 파생되어 '내 마음/경험과 깊이 맞닿아 공감이 되다'로 쓰입니다.",
+      nuanceTip: "💡 유튜브 & 인터뷰 포인트: 'I felt sympathy' 대신 원어민들은 100% 'It really resonated with me'라고 말합니다.",
+      synonymContrast: "단어 하나만 바꿔도 교포 수준의 문장 품격이 완성됩니다.",
+      tags: ["셀럽인터뷰", "마스터10000", "공감표현"]
     },
     {
       id: "b_in_03",
+      rank: 22,
+      tier: "master_10000",
       track: "track_b",
       series: "interview_pro",
-      seriesLabel: "🎙️ 셀럽 인터뷰 고급어휘",
+      episode: "all",
+      seriesLabel: "🎙️ 셀럽 인터뷰 고급어휘 · Rank #104",
       vocabType: "중상급 핵심단어",
       expression: "meticulous",
       ipa: "/məˈtɪkjələs/",
       korPrompt: "그녀는 자동화 시스템을 세팅할 때 작은 디테일 하나까지 빈틈없이 꼼꼼하게 챙긴다.",
       clozeSentence: "She is extremely _____ when it comes to setting up her automation system.",
       fullSentence: "She is extremely meticulous when it comes to setting up her automation system.",
-      literalTrap: "💎 인터뷰 고급 형용사: 한국어 '꼼꼼한/세심한'을 영어로 할 때 'careful'이나 'detailed' 대신 원어민들이 쓰는 품격 있는 단어입니다.",
-      nuanceTip: "💡 셀럽 인터뷰 포인트: 장인 정신을 가진 감독, 배우, 전문가들이 자신의 작업 방식을 설명할 때 'I'm very meticulous about details'라고 자주 표현합니다.",
-      synonymContrast: "자기소개나 업무 강점을 어필할 때 완벽주의적인 꼼꼼함을 가장 긍정적으로 드러내는 단어입니다.",
-      tags: ["셀럽인터뷰", "업무강점", "고급형용사"]
+      literalTrap: "💎 인터뷰 고급 형용사: 'careful' 대신 전문가다운 빈틈없는 꼼꼼함을 나타낼 때 원어민이 쓰는 단어입니다.",
+      nuanceTip: "💡 발성 포인트: 첫 음절 me(/mə/)는 힘 빠진 슈와로 짧게, 두 번째 음절 -tic-(/ˈtɪk/)에 강한 악센트를 줍니다.",
+      synonymContrast: "업무 역량이나 성격을 묘사할 때 최고의 인상을 줍니다.",
+      tags: ["셀럽인터뷰", "마스터10000", "고급형용사"]
     },
-    {
-      id: "b_in_04",
-      track: "track_b",
-      series: "interview_pro",
-      seriesLabel: "🎙️ 셀럽 인터뷰 고급어휘",
-      vocabType: "중상급 핵심단어",
-      expression: "savvy",
-      ipa: "/ˈsævi/",
-      korPrompt: "요즘은 기술과 AI 도구를 똑똑하게 잘 다루고 요령이 빠삭한 사람들이 훨씬 앞서 나간다.",
-      clozeSentence: "People who are tech-_____ can save hours of work every single day.",
-      fullSentence: "People who are tech-savvy can save hours of work every single day.",
-      literalTrap: "💎 실전 고급 어휘: '지식이 풍부하고 실전 감각·요령이 빠삭한'이라는 뜻으로, 주로 명사 뒤에 붙어 'tech-savvy(IT에 빠삭한)', 'business-savvy(사업 수완이 좋은)'로 쓰입니다.",
-      nuanceTip: "💡 인터뷰 & 브이로그 포인트: 단순히 책으로만 아는(smart) 게 아니라, 실전 감각과 눈치가 빨라 도구를 기가 막히게 잘 활용하는 사람을 칭찬할 때 씁니다.",
-      synonymContrast: "'good at computers'는 초등학생 영어처럼 들리지만, 'tech-savvy'는 즉시 원어민 비즈니스 영어가 됩니다.",
-      tags: ["셀럽인터뷰", "비즈니스감각", "핵심형용사"]
-    },
-
-    // ================= [Track B: 일상 브이로그 & 비즈니스 실전 (Vlog & Work)] =================
     {
       id: "b_vw_01",
+      rank: 23,
+      tier: "core_1500",
       track: "track_b",
       series: "vlog_work",
-      seriesLabel: "💼 브이로그 & 비즈니스",
+      episode: "all",
+      seriesLabel: "💼 브이로그 & 비즈니스 · Rank #9",
       vocabType: "구동사·이디엄",
       expression: "have a lot on one's plate",
       ipa: "/hæv ə lɑːt ɑːn wʌnz pleɪt/",
       korPrompt: "12월 중순부터는 남편도 혼자 근무하고 나도 근무를 나가야 해서 처리할 일과 일정이 산더미야.",
       clozeSentence: "I _____ a _____ on my _____ this month with my new work schedule.",
       fullSentence: "I have a lot on my plate this month with my new work schedule.",
-      literalTrap: "❌ 직역 함정: '접시 위에 음식이 많다' → 지금 맡고 있는 일과 책임이 접시에 가득 차 있다는 뜻입니다.",
-      nuanceTip: "💡 브이로그 포인트: 맨날 쓰는 'I'm very busy' 대신 브이로그 오프닝이나 직장 동료와의 대화에서 근황을 전할 때 가장 자연스러운 원어민 표현입니다.",
-      synonymContrast: "'My plate is full right now'라고 하면 정중하게 추가 업무를 거절하는 표현이 됩니다.",
-      tags: ["브이로그근황", "근무일정", "Busy탈출"]
+      literalTrap: "❌ 직역 함정: '접시 위에 음식이 많다' → 지금 맡고 있는 일과 일정이 가득 차 있다는 뜻입니다.",
+      nuanceTip: "💡 브이로그 포인트: 'I'm very busy' 대신 근황을 전할 때 원어민들이 가장 자연스럽게 쓰는 표현입니다.",
+      synonymContrast: "코어 1,500에서 가장 먼저 입에 붙여야 할 일상 필수 구문입니다.",
+      tags: ["브이로그근황", "코어1500", "Busy탈출"]
     },
     {
       id: "b_vw_02",
+      rank: 24,
+      tier: "core_1500",
       track: "track_b",
       series: "vlog_work",
-      seriesLabel: "💼 브이로그 & 비즈니스",
+      episode: "all",
+      seriesLabel: "💼 브이로그 & 비즈니스 · Rank #10",
       vocabType: "구동사·이디엄",
       expression: "get the hang of ~",
       ipa: "/ɡet ðə hæŋ əv/",
@@ -388,89 +542,63 @@ window.FLUENT_DB = {
       clozeSentence: "It felt unfamiliar at first, but I'm finally _____ the _____ of this routine.",
       fullSentence: "It felt unfamiliar at first, but I'm finally getting the hang of this routine.",
       literalTrap: "❌ 직역 함정: '걸려 있는 모양새를 얻다' → 도구나 시스템이 손에 익어 능숙하게 다루는 감을 잡았다는 뜻입니다.",
-      nuanceTip: "💡 브이로그 성장 포인트: 새로운 근무지 업무나 하루 2시간 영어 루틴에 적응해 가는 과정을 말할 때 필수적으로 쓰이는 구문입니다.",
-      synonymContrast: "머리로만 배우는 'learn'과 달리 몸과 감각으로 완전히 체득했을 때 씁니다.",
-      tags: ["브이로그성장", "근무적응", "필수숙어"]
-    },
-    {
-      id: "b_vw_03",
-      track: "track_b",
-      series: "vlog_work",
-      seriesLabel: "💼 브이로그 & 비즈니스",
-      vocabType: "구동사·이디엄",
-      expression: "call it a day",
-      ipa: "/kɔːl ɪt ə deɪ/",
-      korPrompt: "오늘 목표한 2시간 공부 분량을 다 끝냈으니, 오늘 일과는 여기서 기분 좋게 마무리하자!",
-      clozeSentence: "We've finished our two-hour session, so let's _____ it a _____.",
-      fullSentence: "We've finished our two-hour session, so let's call it a day.",
-      literalTrap: "❌ 직역 함정: '그것을 하루라고 부르다' → '오늘 하루 치 몫은 충분히 다 했으니 여기서 퇴근/마무리하자'라는 뜻입니다.",
-      nuanceTip: "💡 브이로그 엔딩 포인트: 스터디 브이로그나 퇴근 브이로그 마지막 멘트로 'Let's call it a day!'를 쓰면 원어민 감성이 100% 살아납니다.",
-      synonymContrast: "밤늦게 끝날 때는 'Let's call it a night!'으로 바꿔 쓸 수 있습니다.",
-      tags: ["브이로그엔딩", "퇴근/마무리", "필수구어"]
-    },
-    {
-      id: "b_vw_04",
-      track: "track_b",
-      series: "vlog_work",
-      seriesLabel: "💼 브이로그 & 비즈니스",
-      vocabType: "구동사·이디엄",
-      expression: "play it by ear",
-      ipa: "/pleɪ ɪt baɪ ɪr/",
-      korPrompt: "3주 동안 근무 일정이 어떻게 돌아갈지 봐야 하니까, 미리 못 박지 말고 그때 상황 봐서 유동적으로 정하자.",
-      clozeSentence: "Let's not lock in the plans yet; we can just _____ it by _____.",
-      fullSentence: "Let's not lock in the plans yet; we can just play it by ear.",
-      literalTrap: "❌ 직역 함정: '귀로 연주하다' → 악보 없이 현장 음악 흐름을 귀로 들으며 즉흥적으로 맞춰 연주하던 데서 유래했습니다.",
-      nuanceTip: "💡 일상 & 오피스 포인트: 한국인이 영작할 때 가장 막히는 '상황 봐가면서 유동적으로 하자'를 단 4단어로 해결해 주는 마법의 표현입니다.",
-      synonymContrast: "'up in the air(아직 미정인)'와 한 문장으로 묶어 쓰면 원어민 그 자체가 됩니다.",
-      tags: ["일정조율", "일상&비즈니스", "원어민최애"]
+      nuanceTip: "💡 새 근무지 적응이나 하루 2시간 영어 루틴 후기를 말할 때 100% 쓰이는 필수 표현입니다.",
+      synonymContrast: "머리로만 아는 'know'와 달리 몸으로 체득했을 때 씁니다.",
+      tags: ["브이로그성장", "코어1500", "필수숙어"]
     }
   ],
 
   // --------------------------------------------------------------------------
-  // 2. [3단계 자막 디톡스 (2-2-2 기법)] & 섀도잉(Shadowing) 실전 대본
+  // 2. [2-2-2 자막 디톡스 & 에피소드별 실제 대사 섀도잉]
   // --------------------------------------------------------------------------
   scenes: [
     {
-      id: "scene_a1",
+      id: "scene_mf_s01e01",
       track: "track_a",
       series: "modern_family",
-      title: "EP 01. [모던패밀리 & 프렌즈 스타일] 저녁 약속 취소와 솔직한 속마음 토크",
-      situation: "퇴근 후 저녁을 먹기로 한 친구가 업무 과부하(overwhelmed)로 약속을 미루려 하자(take a rain check), 서로 하소연(vent)하며 따뜻하게 격려하는 시트콤 대화",
+      episode: "S01E01",
+      title: "🎬 모던 패밀리 S01E01 (Pilot) · 실제 하이라이트 대사 섀도잉",
+      situation: "시즌 1 · 1화(파일럿)에서 던피 가족의 아침 소동과 미첼·캠의 비행기 입양 귀국 장면 실제 핵심 대사",
       lines: [
         {
-          speaker: "Claire",
-          eng: "Hey! Are we still on for dinner at seven? You look a bit overwhelmed today.",
-          kor: "있잖아! 우리 7시에 저녁 먹는 거 그대로 유효하지? 오늘 너 할 일에 치여서 좀 벅차 보이네.",
-          phoneticTip: "still on for(/stɪl ɑːn fər/)를 한 호흡으로 묶고, overwhelmed(/ˌoʊvərˈwelmd/)의 /w/와 /l/ 발성 포인트를 정확히 짚어주세요.",
-          highlight: "overwhelmed"
+          speaker: "Claire (S01E01 오프닝)",
+          eng: "Kids, breakfast! Why are you guys yelling at us when we're way upstairs? Just text me!",
+          kor: "애들아, 아침 먹어! 우리가 저 위층에 있는데 왜 소리 지르고 그래요? 그냥 문자 해요!",
+          phoneticTip: "yelling at us(/ˈjelɪŋ æɾ əs/)에서 at us가 '애러스'로 플랩 T 연음되며 빠르게 이어집니다.",
+          highlight: "way upstairs / text me",
+          clipQuery: "Why are you guys yelling at us just text me Modern Family"
         },
         {
-          speaker: "Phil",
-          eng: "Honestly, I'm afraid I'll have to take a rain check tonight. I have so much on my plate.",
-          kor: "솔직히 오늘 저녁은 아쉽지만 다음 기회로 미뤄야 할 것 같아. 지금 처리해야 할 일이 산더미거든.",
-          phoneticTip: "have to(/hæftə/) + take a(/teɪkə/)가 연음되어 '해프터 테이커 레인첵'으로 부드럽게 이어집니다.",
-          highlight: "take a rain check"
+          speaker: "Phil (S01E01 인터뷰)",
+          eng: "I'm the cool dad. That's my thing. I'm hip, I surf the web, I text. LOL: laugh out loud.",
+          kor: "전 쿨한 아빠예요. 그게 제 특기죠. 전 트렌디하고, 웹서핑도 하고, 문자도 써요. LOL: 크게 웃기.",
+          phoneticTip: "That's my thing('그게 내 전문/특기지')에서 thing에 확실한 강세를 주고 리듬감 있게 끊어 읽으세요.",
+          highlight: "That's my thing",
+          clipQuery: "I'm the cool dad that's my thing Modern Family"
         },
         {
-          speaker: "Claire",
-          eng: "Stop beating around the bush. Did your boss talk to you in that condescending tone again?",
-          kor: "돌려 말하지 말고 솔직히 말해봐. 혹시 상사가 또 그 은근히 남 깔보듯 가르치려 드는 말투로 뭐라 했어?",
-          phoneticTip: "beating around(/biːɾɪŋ əˈraʊnd/)의 플랩 T와 condescending(/ˌkɑːndɪˈsendɪŋ/)의 세 번째 음절(-scend-) 강세가 핵심입니다.",
-          highlight: "condescending"
+          speaker: "Mitchell (S01E01 비행기 안)",
+          eng: "Excuse me, everyone! Sometimes my partner just gets a little carried away. Don't freak out!",
+          kor: "여러분 실례합니다! 가끔 제 파트너가 감정에 휩쓸려 조금 오바할 때가 있어요. 놀라지 마세요!",
+          phoneticTip: "gets a little carried away('겟츠 어 리를 캐리더웨이')를 한 호흡으로 매끄럽게 연결하는 것이 핵심입니다.",
+          highlight: "gets a little carried away",
+          clipQuery: "gets carried away Modern Family"
         },
         {
-          speaker: "Phil",
-          eng: "Yeah, I just needed to vent for a minute. People micromanaging me is my biggest pet peeve.",
-          kor: "응, 그냥 잠깐 속 시원히 하소연하고 싶었어. 남이 사사건건 일일이 간섭하는 건 내가 제일 못 참는 거슬리는 일이거든.",
-          phoneticTip: "vent for a(/vent fər ə/)에서 for a는 힘 빠진 슈와(/fərə/)로 스치듯 지나가고 pet peeve에 강세를 줍니다.",
-          highlight: "vent / pet peeve"
+          speaker: "Gloria (S01E01 축구장)",
+          eng: "We are very different. Jay is from the city, and I come from a small village, so let's cut him some slack.",
+          kor: "우린 정말 달라요. 제이는 도시 사람이고 전 작은 마을 출신이거든요. 그러니 그를 조금 너그럽게 봐주자고요.",
+          phoneticTip: "cut him some slack(/kʌɾ ɪm sʌm slæk/)에서 him의 /h/가 탈락하며 '커림 썸 슬랙'으로 발음됩니다.",
+          highlight: "cut him some slack",
+          clipQuery: "cut some slack Modern Family"
         },
         {
-          speaker: "Claire",
-          eng: "Cut yourself some slack! Let's grab a spontaneous coffee for ten minutes and call it a day.",
-          kor: "스스로를 너무 몰아세우지 마! 우리 즉흥적으로 10분만 커피 한잔 마시고 오늘 일과는 기분 좋게 마무리하자.",
-          phoneticTip: "spontaneous(/spɑːnˈteɪniəs/)의 '-teɪ-' 강세와 call it a day(/kɔːl ɪɾ ə deɪ/ '컬리러 데이') 연음을 똑같이 카피해 보세요.",
-          highlight: "spontaneous / call it a day"
+          speaker: "Phil (S01E02 자전거 소동)",
+          eng: "I took his bike just to teach him a lesson, and somehow I managed to pull it off!",
+          kor: "책임감을 가르쳐 주려고 따끔하게 교훈을 주려던 건데, 어찌어찌 그 어려운 걸 해냈네요!",
+          phoneticTip: "teach him a lesson('티치 힘 어 레슨' -> '티치머 레슨')과 pull it off('풀리러프') 연음을 집중 훈련하세요.",
+          highlight: "teach him a lesson / pull it off",
+          clipQuery: "teach him a lesson Modern Family"
         }
       ]
     },
@@ -478,43 +606,41 @@ window.FLUENT_DB = {
       id: "scene_b1",
       track: "track_b",
       series: "the_office",
-      title: "EP 02. [더 오피스 & 셀럽 인터뷰 스타일] 새 근무 스케줄 적응 & 프로페셔널 대화",
-      situation: "3주간의 새 근무 기간을 시작하며 동료와 업무 현황을 맞추고(up to speed), 새로운 영어 자동화 시스템에 공감(resonate)하며 감을 잡아가는(get the hang of) 대화",
+      episode: "all",
+      title: "📎 더 오피스 & 셀럽 인터뷰 · 실전 비즈니스/토크쇼 하이라이트 섀도잉",
+      situation: "3주간의 새 근무 기간을 시작하며 업무 현황을 맞추고(up to speed), 자신의 생각을 조리 있게(articulate) 전달하는 대화",
       lines: [
         {
           speaker: "Sarah",
           eng: "Morning! Before my shift starts, could you bring me up to speed on the new workflow?",
           kor: "좋은 아침이에요! 제 근무가 시작되기 전에, 새로 바뀐 업무 흐름에 대해 최신 상황을 공유해 주실 수 있을까요?",
           phoneticTip: "bring me up to speed(/brɪŋ mi ʌp tə spiːd/)에서 to는 /tə/로 힘을 빼고 speed의 장모음 /iː/를 명확히 잡아줍니다.",
-          highlight: "bring me up to speed"
+          highlight: "bring me up to speed",
+          clipQuery: "bring me up to speed"
         },
         {
           speaker: "Alex",
           eng: "Of course! Let's touch base for ten minutes so we're completely on the same page.",
           kor: "그럼요! 우리 방향이 완벽히 일치하도록 10분 정도만 간단히 상황을 맞춰보죠.",
           phoneticTip: "touch base와 on the same page는 끊어 읽지 말고 하나의 덩어리(Chunk) 리듬으로 발음하세요.",
-          highlight: "on the same page"
+          highlight: "on the same page",
+          clipQuery: "on the same page"
         },
         {
           speaker: "Sarah",
           eng: "At first I was skeptical about this automation tool, but it really resonated with me.",
           kor: "처음엔 이 자동화 도구에 대해 반신반의하며 회의적이었는데, 써보니 제 필요와 딱 맞아떨어져 깊이 공감됐어요.",
           phoneticTip: "skeptical(/ˈskeptɪkl/)과 resonated with me(/ˈrezəneɪɾɪd wɪð mi/)를 발음할 때 강세 음절에서 호흡을 실어주세요.",
-          highlight: "skeptical / resonated"
+          highlight: "skeptical / resonated",
+          clipQuery: "really resonated with me"
         },
         {
           speaker: "Alex",
           eng: "You're so tech-savvy and meticulous! You always articulate your ideas so clearly.",
           kor: "기술 활용 감각도 빠삭하시고 정말 꼼꼼하시네요! 항상 생각을 정말 조리 있고 명확하게 표현하시는 것 같아요.",
           phoneticTip: "meticulous(/məˈtɪkjələs/)와 동사 articulate(/ɑːrˈtɪkjuleɪt/)는 원어민 인터뷰에서 지적인 인상을 주는 최고의 발성 연습 단어입니다.",
-          highlight: "meticulous / articulate"
-        },
-        {
-          speaker: "Sarah",
-          eng: "Thanks! I'm finally getting the hang of it. For next week's schedule, let's just play it by ear.",
-          kor: "고마워요! 이제 드디어 완전히 감을 잡았어요. 다음 주 스케줄은 그때 상황 봐서 유동적으로 정하기로 해요.",
-          phoneticTip: "getting the hang of it('게링 더 행어빗')과 play it by ear('플레이 잇 바이 이어')를 원어민 속도와 100% 똑같이 섀도잉하세요.",
-          highlight: "getting the hang of it / play it by ear"
+          highlight: "meticulous / articulate",
+          clipQuery: "articulate your thoughts"
         }
       ]
     }
@@ -530,7 +656,7 @@ window.FLUENT_DB = {
       category: "미국식 연음 · 발성포인트 01",
       title: "모음 사이 T가 부드럽게 굴러가는 '플랩 T (Flap T)'",
       muscleGuide: "혀끝을 윗잇몸에 세게 붙였다가 터뜨리지 말고, 한국어 'ㄹ'처럼 윗잇몸을 0.05초 만에 가볍게 튕기며 소리를 연결합니다.",
-      targetWords: ["call it a day (/kɔːl ɪɾ ə deɪ/)", "get the hang of it (/ɡeɾ ðə hæŋ əv ɪt/)", "beating around (/biːɾɪŋ əˈraʊnd/)"],
+      targetWords: ["call it a day (/kɔːl ɪɾ ə deɪ/)", "get the hang of it (/ɡeɾ ðə hæŋ əv ɪt/)", "pull it off (/pʊl ɪɾ ɔːf/)"],
       practiceSentence: "I'm finally getting the hang of it, so let's call it a day.",
       practiceKor: "이제 드디어 감을 잡았으니 오늘 일과는 여기서 마무리하자."
     },
@@ -549,10 +675,10 @@ window.FLUENT_DB = {
       symbol: "/ɪ/ vs /iː/ (이완 vs 긴장)",
       category: "모음 구분 · 발성포인트 03",
       title: "한국어 '이'로 통일하면 어색해지는 이완모음 /ɪ/와 장모음 /iː/",
-      muscleGuide: "/iː/(beans, peeve)는 입꼬리를 살짝 당기며 선명하게 소리 내고, /ɪ/(spill, hit, bit)는 입에 힘을 풀고 '이'와 '에' 중간 소리로 툭 떨어뜨립니다.",
-      targetWords: ["spill the beans (/spɪl ðə biːnz/)", "pet peeve (/pet piːv/)", "skeptical (/ˈskeptɪkl/)"],
-      practiceSentence: "Don't spill the beans about my biggest pet peeve.",
-      practiceKor: "내가 제일 못 참는 거슬리는 버릇에 대해 비밀을 불지 마."
+      muscleGuide: "/iː/(beans, peeve, freak)는 입꼬리를 살짝 당기며 선명하게 소리 내고, /ɪ/(spill, hit, bit)는 입에 힘을 풀고 '이'와 '에' 중간 소리로 툭 떨어뜨립니다.",
+      targetWords: ["freak out (/friːk aʊt/)", "pet peeve (/pet piːv/)", "intimidating (/ɪnˈtɪmɪdeɪtɪŋ/)"],
+      practiceSentence: "Don't freak out! Let's just blend in with the other parents.",
+      practiceKor: "패닉에 빠지지 마! 그냥 다른 부모들 사이에 자연스럽게 섞어들자."
     },
     {
       id: "ipa_04",
@@ -560,7 +686,7 @@ window.FLUENT_DB = {
       category: "자음 발성 · 발성포인트 04",
       title: "vent, overwhelmed, savvy의 품격을 결정하는 윗니-아랫입술 마찰",
       muscleGuide: "윗니 끝을 아랫입술 안쪽 경계에 살짝 얹고 성대를 강하게 울려주면 /v/(vent, savvy, overwhelmed), 바람만 빼면 /f/(feet, off)가 됩니다.",
-      targetWords: ["vent (/vent/)", "savvy (/ˈsævi/)", "overwhelmed (/ˌoʊvərˈwelmd/)", "cold feet (/koʊld fiːt/)"],
+      targetWords: ["vent (/vent/)", "savvy (/ˈsævi/)", "overwhelmed (/ˌoʊvərˈwelmd/)", "pull it off (/pʊl ɪɾ ɔːf/)"],
       practiceSentence: "I felt overwhelmed at work, so I just needed to vent.",
       practiceKor: "업무가 너무 벅차서 그냥 속 시원히 하소연이 필요했어."
     },

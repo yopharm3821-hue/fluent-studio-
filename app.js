@@ -12,6 +12,9 @@ let appState = {
   theme: "dark",
   currentTrack: "track_a",
   currentSeries: "all", // all, modern_family, friends, big_bang, the_office, interview_pro, vlog_work
+  currentTier: "all",   // all, core_1500, pro_4500, master_10000
+  currentEpisode: "all",// all, S01E01, S01E02 ...
+  selectedVoiceName: "",
   currentCardIdx: 0,
   subtitleMode: "step1", // step1 (한+영), step2 (영문만), step3 (무자막)
   detoxChecks: { s1_1: false, s1_2: false, s2_1: false, s2_2: false, s3_1: false, s3_2: false },
@@ -26,6 +29,8 @@ let appState = {
   gistId: "",
   lastSyncedAt: ""
 };
+
+let currentClipSearchQuery = "take a rain check";
 
 let timerInterval = null;
 let currentVocalSentence = "I'd better get a bottle of water before we call it a day.";
@@ -45,6 +50,13 @@ window.addEventListener("DOMContentLoaded", () => {
   render21DayTracker();
   updateStatsHeader();
   updateCloudHeaderButton();
+  initNeuralVoiceList();
+
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.onvoiceschanged = () => {
+      initNeuralVoiceList();
+    };
+  }
 
   // 클라우드 토큰과 Gist ID가 설정되어 있으면 앱 시작 시 최신 진도를 자동으로 불러옵니다
   if (appState.githubToken && appState.gistId) {
@@ -210,11 +222,37 @@ function renderSeriesFilterBar() {
 }
 
 function getTrackCards() {
-  return window.FLUENT_DB.cards.filter((c) => {
+  const filtered = window.FLUENT_DB.cards.filter((c) => {
     const matchTrack = c.track === appState.currentTrack;
     const matchSeries = appState.currentSeries === "all" || c.series === appState.currentSeries;
-    return matchTrack && matchSeries;
+    const matchTier = appState.currentTier === "all" || c.tier === appState.currentTier;
+    const matchEp = appState.currentEpisode === "all" || c.episode === appState.currentEpisode;
+    return matchTrack && matchSeries && matchTier && matchEp;
   });
+  return filtered.length > 0 ? filtered : window.FLUENT_DB.cards.filter((c) => c.track === appState.currentTrack);
+}
+
+function onTierFilterChange() {
+  const sel = document.getElementById("tierFilterSelect");
+  if (sel) {
+    appState.currentTier = sel.value;
+    appState.currentCardIdx = 0;
+    renderCurrentCard();
+    renderCardQueue();
+    saveState();
+  }
+}
+
+function onEpisodeFilterChange() {
+  const sel = document.getElementById("episodeFilterSelect");
+  if (sel) {
+    appState.currentEpisode = sel.value;
+    appState.currentCardIdx = 0;
+    renderCurrentCard();
+    renderCardQueue();
+    renderDetoxScene();
+    saveState();
+  }
 }
 
 // 탭 전환
@@ -417,10 +455,11 @@ function renderDetoxScene() {
         <div class="dialogue-row" id="dialogueRow_${idx}">
           <div class="speaker-tag">
             <span>🎙️ ${line.speaker} · LINE 0${idx + 1}</span>
-            <div style="display:flex; gap:6px;">
-              <button class="btn-icon" style="padding:4px 10px; font-size:12px;" onclick="playSingleLine(${idx}, 0.82)">🐢 0.8x</button>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn-icon" style="padding:4px 10px; font-size:12px;" onclick="playSingleLine(${idx}, 0.84)">🐢 0.8x</button>
               <button class="btn-icon" style="padding:4px 10px; font-size:12px;" onclick="playSingleLine(${idx}, 1.0)">🔊 1.0x 듣기</button>
-              <button class="btn-icon" style="padding:4px 10px; font-size:12px;" onclick="sendLineToVocalStudio(${idx})">🎙️ 이 문장 녹음훈련</button>
+              <button class="btn-icon" style="padding:4px 10px; font-size:12px; border-color:var(--neon-cyan); color:var(--neon-cyan);" onclick="openNativeClipModal('${(line.highlight || line.eng).replace(/'/g, "\\'")}')">🎬 실제 배우 원음</button>
+              <button class="btn-icon" style="padding:4px 10px; font-size:12px;" onclick="sendLineToVocalStudio(${idx})">🎙️ 녹음훈련</button>
             </div>
           </div>
           <div class="line-eng ${blurEng}">${line.eng}</div>
@@ -581,8 +620,54 @@ function playRecordedVoice() {
 }
 
 // ============================================================================
-// 7. 원어민 신경망 TTS 음성 합성 엔진 (Web Speech API)
+// 7. 초자연스러운 원어민 신경망 TTS 엔진 & 실제 미드 배우 원음 클립 플레이어
 // ============================================================================
+function scoreEnglishVoice(v) {
+  const name = (v.name || "").toLowerCase();
+  const lang = (v.lang || "").toLowerCase();
+  if (!lang.startsWith("en")) return -1;
+
+  let score = 10;
+  if (lang === "en-us" || lang === "en_us") score += 25;
+  // Microsoft Edge / Windows 11 초고품질 Natural Neural 성우 최우선 점수 부여
+  if (name.includes("natural") || name.includes("online")) score += 60;
+  if (name.includes("ava") || name.includes("andrew") || name.includes("emma") || name.includes("jenny") || name.includes("guy") || name.includes("aria") || name.includes("Christopher")) score += 40;
+  // Apple iOS/macOS 고품질 Siri / Samantha / Alex 및 Google US English
+  if (name.includes("samantha") || name.includes("siri") || name.includes("alex") || name.includes("google us english")) score += 35;
+  // 구형 기계음(David, Zira, Mark Desktop) 감점
+  if (name.includes("david") || name.includes("zira") || name.includes("desktop")) score -= 20;
+  return score;
+}
+
+function initNeuralVoiceList() {
+  if (!("speechSynthesis" in window)) return;
+  const sel = document.getElementById("voiceSelector");
+  if (!sel) return;
+
+  const voices = window.speechSynthesis.getVoices().filter((v) => (v.lang || "").toLowerCase().startsWith("en"));
+  if (voices.length === 0) return;
+
+  voices.sort((a, b) => scoreEnglishVoice(b) - scoreEnglishVoice(a));
+
+  const currentVal = appState.selectedVoiceName || "";
+  sel.innerHTML = `<option value="">🎙️ 원어민 성우 자동 (${voices[0].name.replace(/Microsoft |Online \(Natural\) - English \(United States\)/g, "").trim()})</option>` +
+    voices
+      .map((v) => {
+        const isNatural = v.name.toLowerCase().includes("natural") || v.name.toLowerCase().includes("google") || v.name.toLowerCase().includes("samantha");
+        const tag = isNatural ? "★자연스러움" : "일반";
+        return `<option value="${v.name}" ${v.name === currentVal ? "selected" : ""}>[${tag}] ${v.name}</option>`;
+      })
+      .join("");
+}
+
+function onVoiceSelectChange() {
+  const sel = document.getElementById("voiceSelector");
+  if (!sel) return;
+  appState.selectedVoiceName = sel.value;
+  saveState(true);
+  speakText("Hi there! Let's practice real native intonation together.", 0.96);
+}
+
 function speakText(text, rate = 1.0, onEndCallback = null) {
   if (!("speechSynthesis" in window)) return;
   window.speechSynthesis.cancel();
@@ -590,14 +675,20 @@ function speakText(text, rate = 1.0, onEndCallback = null) {
   const utter = new SpeechSynthesisUtterance(text);
   utter.lang = "en-US";
   utter.rate = rate;
+  utter.pitch = 1.02;
 
-  const voices = window.speechSynthesis.getVoices();
-  const preferredVoice =
-    voices.find((v) => v.lang === "en-US" && (v.name.includes("Natural") || v.name.includes("Google") || v.name.includes("Aria") || v.name.includes("Guy") || v.name.includes("Samantha"))) ||
-    voices.find((v) => v.lang.startsWith("en-US")) ||
-    voices.find((v) => v.lang.startsWith("en"));
+  const voices = window.speechSynthesis.getVoices().filter((v) => (v.lang || "").toLowerCase().startsWith("en"));
+  voices.sort((a, b) => scoreEnglishVoice(b) - scoreEnglishVoice(a));
 
-  if (preferredVoice) utter.voice = preferredVoice;
+  let chosen = null;
+  if (appState.selectedVoiceName) {
+    chosen = voices.find((v) => v.name === appState.selectedVoiceName);
+  }
+  if (!chosen && voices.length > 0) {
+    chosen = voices[0];
+  }
+
+  if (chosen) utter.voice = chosen;
   if (onEndCallback) utter.onend = onEndCallback;
 
   window.speechSynthesis.speak(utter);
@@ -607,6 +698,50 @@ function stopSpeech() {
   if ("speechSynthesis" in window) {
     window.speechSynthesis.cancel();
   }
+}
+
+// 실제 미드 배우 / 인터뷰 원어민 육성 영상 클립 모달 (YouGlish / Yarn / PlayPhrase)
+function openNativeClipModalForCurrentCard() {
+  const cards = getTrackCards();
+  const card = cards[appState.currentCardIdx];
+  if (!card) return;
+  openNativeClipModal(card.expression);
+}
+
+function openNativeClipModal(queryText) {
+  currentClipSearchQuery = (queryText || "take a rain check").replace(/[~()]/g, "").trim();
+  const titleEl = document.getElementById("clipModalTitle");
+  if (titleEl) {
+    titleEl.textContent = `🎬 "${currentClipSearchQuery}" 실제 미드 배우·원어민 육성 클립`;
+  }
+  document.getElementById("nativeClipModal").classList.add("open");
+
+  // YouGlish 위젯이 로드되어 있으면 즉시 해당 표현의 실제 미국 원어민 영상 장면으로 전환
+  try {
+    if (window.YG && window.YG.getWidget) {
+      const w = window.YG.getWidget("yg-widget-0");
+      if (w && w.fetch) {
+        w.fetch(currentClipSearchQuery, "english", "us");
+      }
+    }
+  } catch (e) {
+    console.warn("YouGlish widget fetch info:", e);
+  }
+}
+
+function closeNativeClipModal() {
+  document.getElementById("nativeClipModal").classList.remove("open");
+}
+
+function openExternalNativeClip(provider) {
+  const q = encodeURIComponent(currentClipSearchQuery);
+  let url = `https://youglish.com/pronounce/${q}/english/us`;
+  if (provider === "yarn") {
+    url = `https://getyarn.io/yarn-find?text=${q}`;
+  } else if (provider === "playphrase") {
+    url = `https://www.playphrase.me/#/search?q=${q}`;
+  }
+  window.open(url, "_blank", "noopener,noreferrer");
 }
 
 // ============================================================================
