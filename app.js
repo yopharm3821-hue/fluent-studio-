@@ -1,0 +1,974 @@
+// ============================================================================
+// NEURAL FLUENT STUDIO - 코어 학습 엔진 (app.js)
+// 1. 에빙하우스 기억 각인 사이클 (SM-2 변형 알고리즘) + 1초 신경 인출 카드
+// 2. 3단계 자막 디톡스 (한/영 2회 -> 영문 2회 -> 무자막 2회) & 원어민 TTS 싱크
+// 3. 44개 조음 근육 튜닝 & 브라우저 마이크 실시간 녹음/원어민 비교
+// 4. 하루 2시간(120분) 루틴 타이머 & 3주(21일) 아웃풋 트래커 + 안키(.tsv) 추출기
+// ============================================================================
+
+const STORAGE_KEY = "NEURAL_FLUENT_STATE_V1";
+
+let appState = {
+  theme: "dark",
+  currentTrack: "track_a",
+  currentSeries: "all", // all, modern_family, friends, big_bang, the_office, interview_pro, vlog_work
+  currentCardIdx: 0,
+  subtitleMode: "step1", // step1 (한+영), step2 (영문만), step3 (무자막)
+  detoxChecks: { s1_1: false, s1_2: false, s2_1: false, s2_2: false, s3_1: false, s3_2: false },
+  cardProgress: {}, // { [cardId]: { intervalDays, ease, reps, nextDue, status } }
+  customCards: [],
+  completedDays: [1],
+  outputLogs: [],
+  licenseOwner: "yopharm3821-hue",
+  timerSecondsLeft: 120 * 60,
+  timerRunning: false,
+  githubToken: "",
+  gistId: "",
+  lastSyncedAt: ""
+};
+
+let timerInterval = null;
+let currentVocalSentence = "I'd better get a bottle of water before we call it a day.";
+let mediaRecorder = null;
+let audioChunks = [];
+let recordedAudioUrl = null;
+
+// 초기화
+window.addEventListener("DOMContentLoaded", () => {
+  loadState();
+  applyTheme(appState.theme);
+  renderTrackButtons();
+  renderCurrentCard();
+  renderCardQueue();
+  renderDetoxScene();
+  renderPhonetics();
+  render21DayTracker();
+  updateStatsHeader();
+  updateCloudHeaderButton();
+
+  // 클라우드 토큰과 Gist ID가 설정되어 있으면 앱 시작 시 최신 진도를 자동으로 불러옵니다
+  if (appState.githubToken && appState.gistId) {
+    syncPullFromCloud(true);
+  }
+
+  // 스페이스바로 정답 공개 단축키 지원
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "Space" && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") {
+      const neuralPanel = document.getElementById("tab_neural");
+      if (neuralPanel && neuralPanel.classList.contains("active")) {
+        e.preventDefault();
+        revealCardAnswer();
+      }
+    }
+  });
+});
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      appState = { ...appState, ...parsed };
+    }
+  } catch (err) {
+    console.warn("State load warning:", err);
+  }
+  // 커스텀 카드 병합
+  if (appState.customCards && appState.customCards.length > 0) {
+    appState.customCards.forEach((c) => {
+      if (!window.FLUENT_DB.cards.find((x) => x.id === c.id)) {
+        window.FLUENT_DB.cards.push(c);
+      }
+    });
+  }
+  document.getElementById("licenseOwnerBadge").textContent = `Licensed: ${appState.licenseOwner}`;
+}
+
+function saveState(skipCloudAutoPush = false) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+  } catch (err) {
+    console.warn("State save warning:", err);
+  }
+  updateStatsHeader();
+  updateCloudHeaderButton();
+
+  // 클라우드 연동이 켜져 있으면 학습 진도 변경 시 자동으로 백그라운드 업로드
+  if (!skipCloudAutoPush && appState.githubToken) {
+    debouncedAutoCloudPush();
+  }
+}
+
+// ============================================================================
+// 1. 다크 / 라이트 테마 원클릭 전환
+// ============================================================================
+function toggleTheme() {
+  appState.theme = appState.theme === "dark" ? "light" : "dark";
+  applyTheme(appState.theme);
+  saveState();
+}
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  const btn = document.getElementById("themeToggleBtn");
+  if (btn) {
+    btn.textContent = theme === "dark" ? "☀️ 라이트 모드" : "🌙 다크 터미널";
+  }
+}
+
+// ============================================================================
+// 2. 하루 2시간(120분) 루틴 타이머
+// ============================================================================
+function toggleRoutineTimer() {
+  const btn = document.getElementById("timerToggleBtn");
+  if (appState.timerRunning) {
+    clearInterval(timerInterval);
+    appState.timerRunning = false;
+    btn.textContent = "▶ 재개";
+  } else {
+    appState.timerRunning = true;
+    btn.textContent = "⏸ 일시정지";
+    timerInterval = setInterval(() => {
+      if (appState.timerSecondsLeft > 0) {
+        appState.timerSecondsLeft--;
+        updateTimerUI();
+      } else {
+        clearInterval(timerInterval);
+        appState.timerRunning = false;
+        btn.textContent = "🎉 2H 완료";
+      }
+    }, 1000);
+  }
+}
+
+function updateTimerUI() {
+  const mins = Math.floor(appState.timerSecondsLeft / 60);
+  const secs = appState.timerSecondsLeft % 60;
+  const disp = document.getElementById("routineTimerDisplay");
+  if (disp) {
+    disp.textContent = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  }
+}
+
+// ============================================================================
+// 3. 투트랙 (Track A: 시트콤 구어체 / Track B: 브이로그 & 비즈니스) 전환
+// ============================================================================
+function selectTrack(trackId) {
+  appState.currentTrack = trackId;
+  appState.currentSeries = "all";
+  appState.currentCardIdx = 0;
+  renderTrackButtons();
+  renderSeriesFilterBar();
+  renderCurrentCard();
+  renderCardQueue();
+  renderDetoxScene();
+  saveState();
+}
+
+function selectSeries(seriesId) {
+  appState.currentSeries = seriesId;
+  appState.currentCardIdx = 0;
+  renderSeriesFilterBar();
+  renderCurrentCard();
+  renderCardQueue();
+  saveState();
+}
+
+function renderTrackButtons() {
+  const btnA = document.getElementById("btnTrackA");
+  const btnB = document.getElementById("btnTrackB");
+  if (btnA && btnB) {
+    btnA.classList.toggle("active", appState.currentTrack === "track_a");
+    btnB.classList.toggle("active", appState.currentTrack === "track_b");
+  }
+  renderSeriesFilterBar();
+}
+
+function renderSeriesFilterBar() {
+  const bar = document.getElementById("seriesFilterBar");
+  if (!bar) return;
+  const seriesOptions = (window.FLUENT_DB.meta.seriesList || []).filter(
+    (s) => s.track === "all" || s.track === appState.currentTrack
+  );
+
+  bar.innerHTML = seriesOptions
+    .map((s) => {
+      const active = appState.currentSeries === s.id;
+      return `
+        <button class="btn-icon" onclick="selectSeries('${s.id}')" style="
+          padding: 6px 12px;
+          font-size: 12px;
+          border-color: ${active ? "var(--accent-primary)" : "var(--border-color)"};
+          background: ${active ? "var(--accent-primary)" : "var(--bg-input)"};
+          color: ${active ? "#ffffff" : "var(--text-primary)"};
+        ">
+          ${s.label}
+        </button>
+      `;
+    })
+    .join("");
+}
+
+function getTrackCards() {
+  return window.FLUENT_DB.cards.filter((c) => {
+    const matchTrack = c.track === appState.currentTrack;
+    const matchSeries = appState.currentSeries === "all" || c.series === appState.currentSeries;
+    return matchTrack && matchSeries;
+  });
+}
+
+// 탭 전환
+function switchTab(tabId, btnEl) {
+  document.querySelectorAll(".module-panel").forEach((el) => el.classList.remove("active"));
+  document.querySelectorAll(".tab-btn").forEach((el) => el.classList.remove("active"));
+  const target = document.getElementById(tabId);
+  if (target) target.classList.add("active");
+  if (btnEl) btnEl.classList.add("active");
+}
+
+// ============================================================================
+// 4. [STEP 1] 1초 신경 인출 & 기억 각인 사이클 (Memory Lock Engine)
+// ============================================================================
+function renderCurrentCard() {
+  const cards = getTrackCards();
+  if (cards.length === 0) return;
+  if (appState.currentCardIdx >= cards.length) appState.currentCardIdx = 0;
+
+  const card = cards[appState.currentCardIdx];
+  const prog = appState.cardProgress[card.id] || { intervalDays: 0, reps: 0, status: "신규 학습 대상" };
+
+  const seriesText = card.seriesLabel || (card.track === "track_a" ? "🎬 시트콤 구어체" : "💼 오피스/인터뷰");
+  const typeText = card.vocabType ? ` · [${card.vocabType}]` : "";
+  document.getElementById("cardTrackBadge").textContent = `${seriesText}${typeText}`;
+  document.getElementById("cardIndexBadge").textContent = `${appState.currentCardIdx + 1} / ${cards.length}`;
+  document.getElementById("cardTagsText").textContent = (card.tags || []).map((t) => `#${t}`).join(" ");
+  document.getElementById("cardKorPrompt").textContent = card.korPrompt;
+  document.getElementById("cardClozeSentence").textContent = card.clozeSentence;
+
+  // 상태 배지
+  const statusEl = document.getElementById("cardCycleStatus");
+  if (prog.intervalDays === 0) {
+    statusEl.textContent = "🌱 신규 각인 대상 (New)";
+  } else {
+    statusEl.textContent = `🔒 기억 각인 주기: ${prog.intervalDays}일 간격 (${prog.status})`;
+  }
+
+  // 정답 영역 초기화 (숨김)
+  const ansArea = document.getElementById("cardAnswerArea");
+  ansArea.classList.remove("visible");
+
+  document.getElementById("cardExpTitle").textContent = card.expression;
+  document.getElementById("cardFullSentence").textContent = card.fullSentence;
+  document.getElementById("cardIpa").textContent = card.ipa || "";
+  document.getElementById("cardLiteralTrap").textContent = card.literalTrap || "";
+  document.getElementById("cardNuanceTip").textContent = card.nuanceTip || "";
+  document.getElementById("cardSynonym").textContent = card.synonymContrast ? `🔄 비교 표현: ${card.synonymContrast}` : "";
+}
+
+function revealCardAnswer() {
+  const cards = getTrackCards();
+  const card = cards[appState.currentCardIdx];
+  if (!card) return;
+
+  const ansArea = document.getElementById("cardAnswerArea");
+  ansArea.classList.add("visible");
+
+  // 빈칸 문장을 정답 하이라이트 문장으로 교체 표시
+  const clozeEl = document.getElementById("cardClozeSentence");
+  clozeEl.innerHTML = `<span class="highlight-exp">${card.fullSentence}</span>`;
+
+  // 정답 공개 시 원어민 발음 자동 1회 재생
+  speakText(card.fullSentence, 0.96);
+}
+
+function gradeCard(grade) {
+  const cards = getTrackCards();
+  const card = cards[appState.currentCardIdx];
+  if (!card) return;
+
+  const prev = appState.cardProgress[card.id] || { intervalDays: 0, reps: 0 };
+  let nextInterval = 1;
+  let statusText = "단기 각인";
+
+  if (grade === "again") {
+    nextInterval = 0;
+    statusText = "즉시 재인출 필요";
+  } else if (grade === "hard") {
+    nextInterval = 1;
+    statusText = "1일 주기 각인";
+  } else if (grade === "good") {
+    nextInterval = prev.intervalDays === 0 ? 3 : Math.min(30, prev.intervalDays * 2);
+    statusText = `${nextInterval}일 주기 안정화`;
+  } else if (grade === "easy") {
+    nextInterval = prev.intervalDays === 0 ? 7 : Math.min(60, prev.intervalDays * 3);
+    statusText = "장기 기억 각인 완료";
+  }
+
+  const nextDueDate = new Date();
+  nextDueDate.setDate(nextDueDate.getDate() + nextInterval);
+
+  appState.cardProgress[card.id] = {
+    intervalDays: nextInterval,
+    reps: (prev.reps || 0) + 1,
+    status: statusText,
+    nextDue: nextDueDate.toISOString().split("T")[0]
+  };
+
+  saveState();
+  renderCardQueue();
+  nextCard();
+}
+
+function nextCard() {
+  const cards = getTrackCards();
+  appState.currentCardIdx = (appState.currentCardIdx + 1) % cards.length;
+  renderCurrentCard();
+  renderCardQueue();
+}
+
+function prevCard() {
+  const cards = getTrackCards();
+  appState.currentCardIdx = (appState.currentCardIdx - 1 + cards.length) % cards.length;
+  renderCurrentCard();
+  renderCardQueue();
+}
+
+function jumpToCard(idx) {
+  appState.currentCardIdx = idx;
+  renderCurrentCard();
+  renderCardQueue();
+}
+
+function renderCardQueue() {
+  const container = document.getElementById("cardQueueList");
+  if (!container) return;
+  const cards = getTrackCards();
+
+  container.innerHTML = cards
+    .map((c, idx) => {
+      const prog = appState.cardProgress[c.id];
+      const isCurrent = idx === appState.currentCardIdx;
+      const badgeText = prog
+        ? prog.intervalDays >= 3
+          ? `✅ ${prog.intervalDays}일 주기`
+          : `🔁 ${prog.status}`
+        : "🌱 미학습";
+      const badgeColor = prog
+        ? prog.intervalDays >= 3
+          ? "var(--neon-green)"
+          : "var(--neon-yellow)"
+        : "var(--text-secondary)";
+
+      return `
+        <div onclick="jumpToCard(${idx})" style="
+          padding: 10px 13px;
+          border-radius: 11px;
+          border: 1px solid ${isCurrent ? "var(--accent-primary)" : "var(--border-color)"};
+          background: ${isCurrent ? "var(--tag-bg)" : "var(--bg-input)"};
+          cursor: pointer;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 8px;
+        ">
+          <div>
+            <div style="font-size:14px; font-weight:800;">${idx + 1}. ${c.expression}</div>
+            <div style="font-size:12px; color:var(--text-secondary);">${c.korPrompt}</div>
+          </div>
+          <span style="font-size:11px; font-weight:700; color:${badgeColor}; white-space:nowrap;">${badgeText}</span>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+function speakCurrentCard(rate = 1.0) {
+  const cards = getTrackCards();
+  const card = cards[appState.currentCardIdx];
+  if (card) speakText(card.fullSentence, rate);
+}
+
+// ============================================================================
+// 5. [STEP 2] 3단계 자막 디톡스 (3-Step Subtitle Detox) 플레이어
+// ============================================================================
+function renderDetoxScene() {
+  const scenes = window.FLUENT_DB.scenes.filter((s) => s.track === appState.currentTrack);
+  const scene = scenes[0] || window.FLUENT_DB.scenes[0];
+  if (!scene) return;
+
+  document.getElementById("sceneTrackLabel").textContent =
+    scene.track === "track_a" ? "🎬 TRACK A · SITCOM NATIVE DIALOGUE" : "💼 TRACK B · VLOG & PRO DIALOGUE";
+  document.getElementById("sceneTitleText").textContent = scene.title;
+  document.getElementById("sceneSituationText").textContent = scene.situation;
+
+  // 6회 도트 상태 반영
+  Object.keys(appState.detoxChecks).forEach((k) => {
+    const dot = document.getElementById(`dot_${k}`);
+    if (dot) dot.classList.toggle("done", !!appState.detoxChecks[k]);
+  });
+
+  const listEl = document.getElementById("dialogueContainer");
+  listEl.innerHTML = scene.lines
+    .map((line, idx) => {
+      const blurEng = appState.subtitleMode === "step3" ? "blur-text" : "";
+      const blurKor = appState.subtitleMode === "step2" || appState.subtitleMode === "step3" ? "blur-text" : "";
+
+      return `
+        <div class="dialogue-row" id="dialogueRow_${idx}">
+          <div class="speaker-tag">
+            <span>🎙️ ${line.speaker} · LINE 0${idx + 1}</span>
+            <div style="display:flex; gap:6px;">
+              <button class="btn-icon" style="padding:4px 10px; font-size:12px;" onclick="playSingleLine(${idx}, 0.82)">🐢 0.8x</button>
+              <button class="btn-icon" style="padding:4px 10px; font-size:12px;" onclick="playSingleLine(${idx}, 1.0)">🔊 1.0x 듣기</button>
+              <button class="btn-icon" style="padding:4px 10px; font-size:12px;" onclick="sendLineToVocalStudio(${idx})">🎙️ 이 문장 녹음훈련</button>
+            </div>
+          </div>
+          <div class="line-eng ${blurEng}">${line.eng}</div>
+          <div class="line-kor ${blurKor}">${line.kor}</div>
+          <div class="phonetic-coach-bar">
+            💡 <strong>조음 & 연음 포인트:</strong> ${line.phoneticTip}
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+function setSubtitleMode(mode) {
+  appState.subtitleMode = mode;
+  document.getElementById("detoxStep1Card").classList.toggle("active", mode === "step1");
+  document.getElementById("detoxStep2Card").classList.toggle("active", mode === "step2");
+  document.getElementById("detoxStep3Card").classList.toggle("active", mode === "step3");
+  renderDetoxScene();
+}
+
+function toggleDetoxDot(dotKey) {
+  appState.detoxChecks[dotKey] = !appState.detoxChecks[dotKey];
+  saveState();
+  renderDetoxScene();
+}
+
+function playSingleLine(lineIdx, rate = 1.0) {
+  const scenes = window.FLUENT_DB.scenes.filter((s) => s.track === appState.currentTrack);
+  const scene = scenes[0] || window.FLUENT_DB.scenes[0];
+  if (!scene || !scene.lines[lineIdx]) return;
+
+  document.querySelectorAll(".dialogue-row").forEach((el) => el.classList.remove("playing"));
+  const row = document.getElementById(`dialogueRow_${lineIdx}`);
+  if (row) row.classList.add("playing");
+
+  speakText(scene.lines[lineIdx].eng, rate, () => {
+    if (row) row.classList.remove("playing");
+  });
+}
+
+function playFullScene(rate = 1.0) {
+  const scenes = window.FLUENT_DB.scenes.filter((s) => s.track === appState.currentTrack);
+  const scene = scenes[0] || window.FLUENT_DB.scenes[0];
+  if (!scene) return;
+
+  let idx = 0;
+  function playNext() {
+    if (idx >= scene.lines.length) {
+      document.querySelectorAll(".dialogue-row").forEach((el) => el.classList.remove("playing"));
+      return;
+    }
+    document.querySelectorAll(".dialogue-row").forEach((el) => el.classList.remove("playing"));
+    const row = document.getElementById(`dialogueRow_${idx}`);
+    if (row) row.classList.add("playing");
+
+    speakText(scene.lines[idx].eng, rate, () => {
+      idx++;
+      setTimeout(playNext, 350);
+    });
+  }
+  playNext();
+}
+
+function sendLineToVocalStudio(lineIdx) {
+  const scenes = window.FLUENT_DB.scenes.filter((s) => s.track === appState.currentTrack);
+  const scene = scenes[0] || window.FLUENT_DB.scenes[0];
+  if (!scene || !scene.lines[lineIdx]) return;
+
+  currentVocalSentence = scene.lines[lineIdx].eng;
+  document.getElementById("activePracticeSentence").textContent = `🎯 현재 훈련 문장: "${currentVocalSentence}"`;
+  const tabBtns = document.querySelectorAll(".tab-btn");
+  switchTab("tab_vocal", tabBtns[2]);
+}
+
+// ============================================================================
+// 6. [STEP 3] 조음 근육 튜닝 & 브라우저 마이크 실시간 녹음/비교
+// ============================================================================
+function renderPhonetics() {
+  const container = document.getElementById("ipaGridContainer");
+  if (!container) return;
+
+  container.innerHTML = window.FLUENT_DB.phonetics
+    .map(
+      (p) => `
+      <div class="ipa-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <span class="ipa-symbol-badge">${p.symbol}</span>
+          <span class="brand-badge">${p.category}</span>
+        </div>
+        <h4 style="font-size:17px; font-weight:800; margin-bottom:8px;">${p.title}</h4>
+        <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">
+          🦷 <strong>혀·입술 근육 세팅:</strong> ${p.muscleGuide}
+        </p>
+        <div style="background:var(--bg-input); padding:10px 12px; border-radius:10px; font-size:13px; margin-bottom:12px;">
+          <strong>핵심 단어:</strong> ${p.targetWords.join(" · ")}
+        </div>
+        <div style="border-top:1px solid var(--border-color); padding-top:12px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div style="font-size:14px; font-weight:700; color:var(--neon-yellow);">"${p.practiceSentence}"</div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-icon" style="padding:6px 10px; font-size:12px;" onclick="selectVocalSentence('${p.practiceSentence.replace(/'/g, "\\'")}')">
+              🎙️ 이 문장 선택 & 발음 듣기
+            </button>
+          </div>
+        </div>
+      </div>
+    `
+    )
+    .join("");
+}
+
+function selectVocalSentence(sentence) {
+  currentVocalSentence = sentence;
+  document.getElementById("activePracticeSentence").textContent = `🎯 현재 훈련 문장: "${currentVocalSentence}"`;
+  speakText(sentence, 0.92);
+}
+
+async function toggleVoiceRecording() {
+  const btn = document.getElementById("btnRecordToggle");
+  const statusEl = document.getElementById("recordingStatusText");
+  const playBtn = document.getElementById("btnPlayMyVoice");
+
+  if (mediaRecorder && mediaRecorder.state === "recording") {
+    mediaRecorder.stop();
+    btn.textContent = "🎙️ 내 발음 다시 녹음";
+    statusEl.textContent = "✅ 녹음이 완료되었습니다! [내 녹음 들어보기]와 [원어민 시범 듣기]를 번갈아 눌러 강세를 비교해 보세요.";
+    return;
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioChunks = [];
+    mediaRecorder = new MediaRecorder(stream);
+
+    mediaRecorder.ondataavailable = (e) => {
+      if (e.data.size > 0) audioChunks.push(e.data);
+    };
+
+    mediaRecorder.onstop = () => {
+      const blob = new Blob(audioChunks, { type: "audio/webm" });
+      recordedAudioUrl = URL.createObjectURL(blob);
+      playBtn.disabled = false;
+      stream.getTracks().forEach((t) => t.stop());
+    };
+
+    mediaRecorder.start();
+    btn.textContent = "⏹ 녹음 종료 (클릭)";
+    statusEl.textContent = "🔴 녹음 중입니다... 선택된 영어 문장을 원어민 억양 그대로 소리 내어 읽어보세요!";
+  } catch (err) {
+    statusEl.textContent = "⚠️ 마이크 권한을 허용해 주시면 브라우저에서 즉시 내 발음을 녹음하고 비교할 수 있습니다.";
+  }
+}
+
+function playRecordedVoice() {
+  if (!recordedAudioUrl) return;
+  const audio = new Audio(recordedAudioUrl);
+  audio.play();
+}
+
+// ============================================================================
+// 7. 원어민 신경망 TTS 음성 합성 엔진 (Web Speech API)
+// ============================================================================
+function speakText(text, rate = 1.0, onEndCallback = null) {
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = "en-US";
+  utter.rate = rate;
+
+  const voices = window.speechSynthesis.getVoices();
+  const preferredVoice =
+    voices.find((v) => v.lang === "en-US" && (v.name.includes("Natural") || v.name.includes("Google") || v.name.includes("Aria") || v.name.includes("Guy") || v.name.includes("Samantha"))) ||
+    voices.find((v) => v.lang.startsWith("en-US")) ||
+    voices.find((v) => v.lang.startsWith("en"));
+
+  if (preferredVoice) utter.voice = preferredVoice;
+  if (onEndCallback) utter.onend = onEndCallback;
+
+  window.speechSynthesis.speak(utter);
+}
+
+function stopSpeech() {
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+}
+
+// ============================================================================
+// 8. [STEP 4] 3주(21일) 아웃풋 트래커 & 안키 호환 파일(.tsv) 추출기
+// ============================================================================
+function render21DayTracker() {
+  const grid = document.getElementById("dayGrid21");
+  if (!grid) return;
+
+  let html = "";
+  for (let d = 1; d <= 21; d++) {
+    const done = appState.completedDays.includes(d);
+    html += `
+      <div onclick="toggleDayDone(${d})" style="
+        padding: 10px 6px;
+        border-radius: 10px;
+        text-align: center;
+        font-size: 12px;
+        font-weight: 800;
+        cursor: pointer;
+        border: 1px solid ${done ? "var(--neon-green)" : "var(--border-color)"};
+        background: ${done ? "rgba(16, 185, 129, 0.18)" : "var(--bg-input)"};
+        color: ${done ? "var(--neon-green)" : "var(--text-secondary)"};
+      ">
+        Day ${d}<br/>${done ? "🔥 완료" : "대기"}
+      </div>
+    `;
+  }
+  grid.innerHTML = html;
+
+  const logContainer = document.getElementById("savedOutputList");
+  if (logContainer) {
+    logContainer.innerHTML = (appState.outputLogs || [])
+      .map(
+        (item) => `
+        <div style="background:var(--bg-input); border:1px solid var(--border-color); border-radius:10px; padding:10px 12px;">
+          <div style="font-size:11px; color:var(--neon-cyan); font-weight:700;">${item.date}</div>
+          <div style="font-size:14px; font-weight:600; margin-top:2px;">${item.text}</div>
+        </div>
+      `
+      )
+      .join("");
+  }
+}
+
+function toggleDayDone(dayNum) {
+  if (appState.completedDays.includes(dayNum)) {
+    appState.completedDays = appState.completedDays.filter((d) => d !== dayNum);
+  } else {
+    appState.completedDays.push(dayNum);
+  }
+  saveState();
+  render21DayTracker();
+}
+
+function saveDailyOutput() {
+  const memoEl = document.getElementById("dailyOutputMemo");
+  const text = (memoEl.value || "").trim();
+  if (!text) return;
+
+  const todayStr = new Date().toISOString().split("T")[0];
+  appState.outputLogs.unshift({ date: todayStr, text });
+  const nextDay = Math.min(21, appState.completedDays.length + 1);
+  if (!appState.completedDays.includes(nextDay)) {
+    appState.completedDays.push(nextDay);
+  }
+  memoEl.value = "";
+  saveState();
+  render21DayTracker();
+}
+
+function speakDailyOutput() {
+  const memoEl = document.getElementById("dailyOutputMemo");
+  const text = (memoEl.value || "").trim();
+  if (text) speakText(text, 0.95);
+}
+
+// 상단 KPI 업데이트
+function updateStatsHeader() {
+  const allCards = window.FLUENT_DB.cards;
+  let mastered = 0;
+  let due = 0;
+
+  allCards.forEach((c) => {
+    const p = appState.cardProgress[c.id];
+    if (!p || p.intervalDays <= 1) {
+      due++;
+    }
+    if (p && p.intervalDays >= 3) {
+      mastered++;
+    }
+  });
+
+  const detoxDoneCount = Object.values(appState.detoxChecks).filter(Boolean).length;
+
+  document.getElementById("statDueCount").textContent = `${due}개`;
+  document.getElementById("statMasteredCount").textContent = `${mastered}개`;
+  document.getElementById("statDetoxCount").textContent = `${detoxDoneCount} / 6회`;
+  document.getElementById("statStreakDays").textContent = `Day ${appState.completedDays.length} / 21`;
+}
+
+// 안키(Anki) 호환 탭 구분 파일(.tsv) 추출
+function exportAnkiTSV() {
+  const rows = window.FLUENT_DB.cards.map((c) => {
+    const front = `[${c.track === "track_a" ? "시트콤구어" : "비즈니스"}] ${c.korPrompt} <br><br> <b>${c.clozeSentence}</b>`;
+    const back = `<b>${c.expression}</b> (${c.ipa || ""})<br><br>${c.fullSentence}<br><br>${c.literalTrap || ""}<br>${c.nuanceTip || ""}`;
+    return `${front.replace(/\t|\n/g, " ")}\t${back.replace(/\t|\n/g, " ")}\t${(c.tags || []).join(" ")}`;
+  });
+
+  const blob = new Blob([rows.join("\n")], { type: "text/tab-separated-values;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "neural_fluent_anki_deck.tsv";
+  a.click();
+}
+
+function exportFullBackupJSON() {
+  const payload = {
+    exportedAt: new Date().toISOString(),
+    appState,
+    totalCards: window.FLUENT_DB.cards.length
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "neural_fluent_backup.json";
+  a.click();
+}
+
+// 모달 제어
+function openLicenseModal() {
+  document.getElementById("licenseModal").classList.add("open");
+}
+function closeLicenseModal() {
+  document.getElementById("licenseModal").classList.remove("open");
+}
+function applyLicensePreview() {
+  const name = document.getElementById("inputLicenseName").value.trim() || "VIP-USER";
+  appState.licenseOwner = name;
+  document.getElementById("licenseOwnerBadge").textContent = `Licensed: ${name}`;
+  saveState();
+  closeLicenseModal();
+}
+
+function openAddCardModal() {
+  document.getElementById("addCardModal").classList.add("open");
+}
+function closeAddCardModal() {
+  document.getElementById("addCardModal").classList.remove("open");
+}
+function saveNewCustomCard() {
+  const track = document.getElementById("newCardTrack").value;
+  const exp = document.getElementById("newCardExp").value.trim();
+  const kor = document.getElementById("newCardKor").value.trim();
+  const full = document.getElementById("newCardFull").value.trim();
+  const nuance = document.getElementById("newCardNuance").value.trim();
+
+  if (!exp || !kor || !full) return;
+
+  const cloze = full.replace(new RegExp(exp, "i"), "_____ ".repeat(exp.split(" ").length).trim());
+  const newCard = {
+    id: `custom_${Date.now()}`,
+    track,
+    day: 1,
+    level: "중급+ 커스텀",
+    expression: exp,
+    ipa: "/custom/",
+    korPrompt: kor,
+    clozeSentence: cloze === full ? `${full} (핵심: ${exp})` : cloze,
+    fullSentence: full,
+    literalTrap: "✨ 내가 직접 추가한 실전 커스텀 인출 카드",
+    nuanceTip: `💡 뉘앙스 메모: ${nuance || "문장 전체를 한 호흡으로 1초 만에 말할 때까지 반복 각인하세요."}`,
+    tags: ["내커스텀", "실전픽"]
+  };
+
+  window.FLUENT_DB.cards.push(newCard);
+  appState.customCards.push(newCard);
+  appState.currentTrack = track;
+  saveState();
+  renderTrackButtons();
+  renderCurrentCard();
+  renderCardQueue();
+  closeAddCardModal();
+}
+
+// ============================================================================
+// 9. PC ↔ 핸드폰 실시간 클라우드 동기화 엔진 (GitHub Secret Gist API)
+// ============================================================================
+let cloudPushTimer = null;
+
+function debouncedAutoCloudPush() {
+  if (cloudPushTimer) clearTimeout(cloudPushTimer);
+  cloudPushTimer = setTimeout(() => {
+    syncPushToCloud(true);
+  }, 1800);
+}
+
+function updateCloudHeaderButton() {
+  const btn = document.getElementById("cloudSyncHeaderBtn");
+  if (!btn) return;
+  if (appState.githubToken && appState.gistId) {
+    btn.textContent = "☁️ 실시간 연동 중 (ON)";
+  } else {
+    btn.textContent = "☁️ PC·폰 실시간 연동";
+  }
+}
+
+function openCloudSyncModal() {
+  document.getElementById("inputGithubToken").value = appState.githubToken || "";
+  document.getElementById("inputGistId").value = appState.gistId || "";
+  const msgEl = document.getElementById("cloudSyncStatusMsg");
+  if (appState.lastSyncedAt) {
+    msgEl.textContent = `✅ 최근 클라우드 실시간 동기화 완료: ${appState.lastSyncedAt}`;
+  }
+  document.getElementById("cloudSyncModal").classList.add("open");
+}
+
+function closeCloudSyncModal() {
+  document.getElementById("cloudSyncModal").classList.remove("open");
+}
+
+async function syncPushToCloud(isSilent = false) {
+  const tokenInput = document.getElementById("inputGithubToken");
+  const gistInput = document.getElementById("inputGistId");
+  const msgEl = document.getElementById("cloudSyncStatusMsg");
+
+  if (!isSilent && tokenInput) {
+    appState.githubToken = tokenInput.value.trim();
+    appState.gistId = gistInput.value.trim();
+  }
+
+  if (!appState.githubToken) {
+    if (msgEl) msgEl.textContent = "⚠️ GitHub Personal Access Token을 먼저 입력해 주세요.";
+    return;
+  }
+
+  const syncPayload = {
+    updatedAt: new Date().toISOString(),
+    owner: "yopharm3821-hue",
+    currentTrack: appState.currentTrack,
+    currentSeries: appState.currentSeries,
+    currentCardIdx: appState.currentCardIdx,
+    detoxChecks: appState.detoxChecks,
+    cardProgress: appState.cardProgress,
+    customCards: appState.customCards,
+    completedDays: appState.completedDays,
+    outputLogs: appState.outputLogs
+  };
+
+  const bodyData = {
+    description: "EBBINGHAUS FLUENT STUDIO - Real-Time Study Sync Data (yopharm3821-hue)",
+    public: false,
+    files: {
+      "fluent_studio_sync.json": {
+        content: JSON.stringify(syncPayload, null, 2)
+      }
+    }
+  };
+
+  try {
+    if (!isSilent && msgEl) msgEl.textContent = "⏳ 클라우드에 현재 학습 진도를 업로드하는 중...";
+
+    const url = appState.gistId
+      ? `https://api.github.com/gists/${appState.gistId}`
+      : "https://api.github.com/gists";
+    const method = appState.gistId ? "PATCH" : "POST";
+
+    const res = await fetch(url, {
+      method,
+      headers: {
+        Authorization: `Bearer ${appState.githubToken}`,
+        Accept: "application/vnd.github+json",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(bodyData)
+    });
+
+    if (!res.ok) {
+      throw new Error(`GitHub API 응답 오류 (${res.status})`);
+    }
+
+    const data = await res.json();
+    appState.gistId = data.id;
+    appState.lastSyncedAt = new Date().toLocaleTimeString("ko-KR");
+    if (gistInput) gistInput.value = appState.gistId;
+
+    saveState(true);
+    if (!isSilent && msgEl) {
+      msgEl.innerHTML = `✅ <strong>클라우드 업로드 성공!</strong> (${appState.lastSyncedAt})<br/>동기화 ID: <code>${appState.gistId}</code> (핸드폰에서도 동일 토큰과 ID를 넣으면 즉시 연동됩니다)`;
+    }
+  } catch (err) {
+    if (!isSilent && msgEl) {
+      msgEl.textContent = `❌ 동기화 실패: ${err.message}. 토큰에 'gist' 권한이 체크되어 있는지 확인해 주세요.`;
+    }
+  }
+}
+
+async function syncPullFromCloud(isSilent = false) {
+  const tokenInput = document.getElementById("inputGithubToken");
+  const gistInput = document.getElementById("inputGistId");
+  const msgEl = document.getElementById("cloudSyncStatusMsg");
+
+  if (!isSilent && tokenInput) {
+    appState.githubToken = tokenInput.value.trim();
+    appState.gistId = gistInput.value.trim();
+  }
+
+  if (!appState.githubToken || !appState.gistId) {
+    if (!isSilent && msgEl) {
+      msgEl.textContent = "⚠️ 불러오기를 하려면 Token과 동기화 ID(Gist ID)가 모두 필요합니다.";
+    }
+    return;
+  }
+
+  try {
+    if (!isSilent && msgEl) msgEl.textContent = "⏳ 클라우드에서 최신 학습 진도를 불러오는 중...";
+
+    const res = await fetch(`https://api.github.com/gists/${appState.gistId}`, {
+      headers: {
+        Authorization: `Bearer ${appState.githubToken}`,
+        Accept: "application/vnd.github+json"
+      }
+    });
+
+    if (!res.ok) throw new Error(` 불러오기 오류 (${res.status})`);
+    const data = await res.json();
+    const fileObj = data.files && data.files["fluent_studio_sync.json"];
+    if (!fileObj || !fileObj.content) throw new Error("동기화 데이터 파일을 찾을 수 없습니다.");
+
+    const remote = JSON.parse(fileObj.content);
+    appState.currentTrack = remote.currentTrack || appState.currentTrack;
+    appState.currentSeries = remote.currentSeries || "all";
+    appState.currentCardIdx = remote.currentCardIdx || 0;
+    appState.detoxChecks = remote.detoxChecks || appState.detoxChecks;
+    appState.cardProgress = remote.cardProgress || appState.cardProgress;
+    appState.customCards = remote.customCards || [];
+    appState.completedDays = remote.completedDays || [1];
+    appState.outputLogs = remote.outputLogs || [];
+    appState.lastSyncedAt = new Date().toLocaleTimeString("ko-KR");
+
+    // 커스텀 카드 병합
+    appState.customCards.forEach((c) => {
+      if (!window.FLUENT_DB.cards.find((x) => x.id === c.id)) {
+        window.FLUENT_DB.cards.push(c);
+      }
+    });
+
+    saveState(true);
+    renderTrackButtons();
+    renderCurrentCard();
+    renderCardQueue();
+    renderDetoxScene();
+    render21DayTracker();
+
+    if (!isSilent && msgEl) {
+      msgEl.textContent = `✅ 클라우드 최신 진도 동기화 완료! (${appState.lastSyncedAt})`;
+    }
+  } catch (err) {
+    if (!isSilent && msgEl) {
+      msgEl.textContent = `❌ 불러오기 실패: ${err.message}`;
+    }
+  }
+}
