@@ -809,9 +809,14 @@
           <button class="btn-icon" style="padding:4px 9px; font-size:12px;" onclick="toggleRoutineTimer()" id="timerToggleBtn">▶ 시작</button>
         </div>
 
-        <!-- 원어민 고품질 Neural 성우 선택기 -->
-        <select id="voiceSelector" class="btn-icon" style="max-width:210px; padding:7px 10px;" onchange="onVoiceSelectChange()" title="가장 자연스러운 미국 원어민 Neural/Online 음성을 선택하세요">
-          <option value="">🎙️ 원어민 성우 자동(최고품질)</option>
+        <!-- 원어민 고품질 클라우드 Neural 성우 선택기 (모바일/PC 100% 동일 육성) -->
+        <select id="voiceSelector" class="btn-icon" style="max-width:235px; padding:7px 10px; border-color:var(--neon-cyan);" onchange="onVoiceSelectChange()" title="핸드폰에서도 기계음 없이 실제 미국인 성우 억양으로 재생됩니다">
+          <option value="cloud_en_us_001">🎙️ AI성우: Claire (미국 여성·시트콤톤)</option>
+          <option value="cloud_en_us_006">🎙️ AI성우: Phil (미국 남성·일상구어톤)</option>
+          <option value="cloud_en_us_009">🎙️ AI성우: Alex (미국 남성·뉴스/비즈니스)</option>
+          <option value="cloud_en_us_010">🎙️ AI성우: Mitchell (미국 남성·부드러운톤)</option>
+          <option value="cloud_en_uk_001">🎙️ AI성우: British (영국 원어민 톤)</option>
+          <option value="browser_native">💻 기기 내장 기본 음성 (오프라인용)</option>
         </select>
 
         <!-- 다크 / 라이트 테마 원클릭 전환 -->
