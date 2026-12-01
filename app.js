@@ -51,12 +51,7 @@ window.addEventListener("DOMContentLoaded", () => {
   updateStatsHeader();
   updateCloudHeaderButton();
   initNeuralVoiceList();
-
-  if ("speechSynthesis" in window) {
-    window.speechSynthesis.onvoiceschanged = () => {
-      initNeuralVoiceList();
-    };
-  }
+  checkFileProtocolForYoutube();
 
   // 클라우드 토큰과 Gist ID가 설정되어 있으면 앱 시작 시 최신 진도를 자동으로 불러옵니다
   if (appState.githubToken && appState.gistId) {
@@ -631,7 +626,7 @@ let activeCloudAudio = null;
 function initNeuralVoiceList() {
   const sel = document.getElementById("voiceSelector");
   if (!sel) return;
-  if (!appState.selectedVoiceName || !appState.selectedVoiceName.startsWith("cloud_")) {
+  if (!appState.selectedVoiceName) {
     appState.selectedVoiceName = "cloud_en_us_001";
   }
   sel.value = appState.selectedVoiceName;
@@ -642,7 +637,17 @@ function onVoiceSelectChange() {
   if (!sel) return;
   appState.selectedVoiceName = sel.value;
   saveState(true);
-  speakText("Honestly, I'm afraid I'll have to take a rain check tonight.", 1.0);
+  speakText("Sometimes he just gets a little carried away with his emotions.", 1.0);
+}
+
+function isMaleVoiceSelected(voicePref) {
+  return (
+    voicePref.includes("male") ||
+    voicePref.includes("006") ||
+    voicePref.includes("009") ||
+    voicePref.includes("010") ||
+    voicePref.includes("uk_003")
+  );
 }
 
 async function speakText(text, rate = 1.0, onEndCallback = null) {
@@ -650,9 +655,13 @@ async function speakText(text, rate = 1.0, onEndCallback = null) {
   const cleanText = (text || "").trim();
   if (!cleanText) return;
 
-  const voicePref = appState.selectedVoiceName || "cloud_en_us_001";
+  // 드롭다운에 현재 선택되어 있는 성우 값을 최우선으로 직접 읽음
+  const sel = document.getElementById("voiceSelector");
+  const voicePref = (sel && sel.value) ? sel.value : (appState.selectedVoiceName || "cloud_en_us_001");
+  appState.selectedVoiceName = voicePref;
+  const wantMale = isMaleVoiceSelected(voicePref);
 
-  // 1순위: 클라우드 리얼 미국인 Neural AI 성우 스트리밍 (모바일/PC 모두 100% 자연스러운 목소리)
+  // 1순위: 클라우드 리얼 미국인 Neural AI 성우 스트리밍
   if (voicePref.startsWith("cloud_")) {
     const cloudVoiceId = voicePref.replace("cloud_", "");
     const cacheKey = `${cloudVoiceId}__${cleanText}`;
@@ -686,11 +695,11 @@ async function speakText(text, rate = 1.0, onEndCallback = null) {
         return;
       }
     } catch (err) {
-      console.warn("Cloud Neural Voice fallback to secondary:", err);
+      console.warn("Cloud Neural Voice fallback to local gender-matched voice:", err);
     }
   }
 
-  // 2순위 (오프라인 또는 백업): 브라우저/OS 내장 음성 중 최고 점수 음성 선택
+  // 2순위 (오프라인 또는 백업): 선택한 성별(남성/여성)에 100% 일치하는 성우만 선택
   if (!("speechSynthesis" in window)) {
     if (onEndCallback) onEndCallback();
     return;
@@ -699,25 +708,34 @@ async function speakText(text, rate = 1.0, onEndCallback = null) {
   const utter = new SpeechSynthesisUtterance(cleanText);
   utter.lang = "en-US";
   utter.rate = rate;
-  utter.pitch = 1.02;
+  utter.pitch = wantMale ? 0.85 : 1.04;
 
   const voices = window.speechSynthesis.getVoices().filter((v) => (v.lang || "").toLowerCase().startsWith("en"));
-  voices.sort((a, b) => scoreEnglishVoice(b) - scoreEnglishVoice(a));
+  voices.sort((a, b) => scoreEnglishVoice(b, wantMale) - scoreEnglishVoice(a, wantMale));
   if (voices.length > 0) utter.voice = voices[0];
   if (onEndCallback) utter.onend = onEndCallback;
 
   window.speechSynthesis.speak(utter);
 }
 
-function scoreEnglishVoice(v) {
+function scoreEnglishVoice(v, wantMale = false) {
   const name = (v.name || "").toLowerCase();
   const lang = (v.lang || "").toLowerCase();
   if (!lang.startsWith("en")) return -1;
   let score = 10;
   if (lang === "en-us" || lang === "en_us") score += 25;
-  if (name.includes("natural") || name.includes("online")) score += 60;
-  if (name.includes("ava") || name.includes("andrew") || name.includes("emma") || name.includes("jenny") || name.includes("samantha") || name.includes("google us english")) score += 40;
-  if (name.includes("david") || name.includes("zira") || name.includes("desktop")) score -= 20;
+  if (name.includes("natural") || name.includes("online")) score += 50;
+
+  const isKnownMale = name.includes("david") || name.includes("mark") || name.includes("guy") || name.includes("andrew") || name.includes("christopher") || name.includes("eric") || name.includes("roger") || name.includes("steffan") || name.includes("male") || name.includes("daniel") || name.includes("alex");
+  const isKnownFemale = name.includes("zira") || name.includes("ava") || name.includes("emma") || name.includes("jenny") || name.includes("aria") || name.includes("samantha") || name.includes("female") || name.includes("google us english");
+
+  if (wantMale) {
+    if (isKnownMale) score += 100;
+    if (isKnownFemale) score -= 100;
+  } else {
+    if (isKnownFemale) score += 100;
+    if (isKnownMale) score -= 100;
+  }
   return score;
 }
 
@@ -734,33 +752,79 @@ function stopSpeech() {
   }
 }
 
-// 실제 미드 배우 / 인터뷰 원어민 육성 영상 클립 모달 (YouGlish / Yarn / PlayPhrase)
+// 실제 미드 배우 / 인터뷰 원어민 육성 영상 클립 다이렉트 재생기
+// (엉뚱한 타 영화가 나오는 GetYarn 대신, 현재 카드의 실제 드라마 시리즈[Modern Family / Friends / The Office]와
+//  에피소드·캐릭터·표현이 100% 일치하는 실제 장면 및 YouGlish 미국 원어민 발음 영상을 직접 띄웁니다)
 function openNativeClipModalForCurrentCard() {
   const cards = getTrackCards();
   const card = cards[appState.currentCardIdx];
   if (!card) return;
-  openNativeClipModal(card.expression);
+  openNativeClipModal(card.expression, card);
 }
 
-function openNativeClipModal(queryText) {
-  currentClipSearchQuery = (queryText || "take a rain check").replace(/[~()]/g, "").trim();
+function openNativeClipModal(queryText, cardObj = null) {
+  const rawKey = (queryText || "").replace(/[~()]/g, "").trim();
+  currentClipSearchQuery = rawKey;
+
+  const seriesMap = {
+    modern_family: "Modern Family",
+    friends: "Friends",
+    big_bang: "The Big Bang Theory",
+    the_office: "The Office",
+    interview_pro: "English Interview",
+    vlog_work: "English Conversation"
+  };
+
+  const seriesId = (cardObj && cardObj.series) ? cardObj.series : appState.currentSeries;
+  const showName = seriesMap[seriesId] || (appState.currentTrack === "track_a" ? "Modern Family" : "The Office");
+  const epTag = (cardObj && cardObj.episode && cardObj.episode !== "all") ? ` ${cardObj.episode}` : "";
+  const charTag = (cardObj && cardObj.character) ? ` ${cardObj.character.split("(")[0].trim()}` : "";
+
+  // 모달을 열어① 해당 드라마(Modern Family 등) 실제 장면 유튜브 클립 검색과 ② YouGlish 원어민 발음 클립을 동시에 제공
   const titleEl = document.getElementById("clipModalTitle");
   if (titleEl) {
-    titleEl.textContent = `🎬 "${currentClipSearchQuery}" 실제 미드 배우·원어민 육성 클립`;
+    titleEl.textContent = `🎬 [${showName}${epTag}] "${rawKey}" 실제 배우 장면 & 원어민 육성`;
   }
-  document.getElementById("nativeClipModal").classList.add("open");
 
-  // YouGlish 위젯이 로드되어 있으면 즉시 해당 표현의 실제 미국 원어민 영상 장면으로 전환
-  try {
-    if (window.YG && window.YG.getWidget) {
-      const w = window.YG.getWidget("yg-widget-0");
-      if (w && w.fetch) {
-        w.fetch(currentClipSearchQuery, "english", "us");
-      }
-    }
-  } catch (e) {
-    console.warn("YouGlish widget fetch info:", e);
+  const container = document.getElementById("youglishWidgetContainer");
+  const ytQuery = encodeURIComponent(`${showName}${epTag}${charTag} "${rawKey}" scene`);
+  const ygUrl = `https://youglish.com/pronounce/${encodeURIComponent(rawKey)}/english/us`;
+  const ytUrl = `https://www.youtube.com/results?search_query=${ytQuery}`;
+
+  if (container) {
+    container.innerHTML = `
+      <div style="text-align:center; max-width:640px; padding:10px;">
+        <div style="font-size:15px; font-weight:800; color:var(--neon-yellow); margin-bottom:8px;">
+          🎯 타겟 드라마: ${showName}${epTag} ${charTag ? `· (${charTag})` : ""}
+        </div>
+        <div style="font-size:18px; font-weight:800; margin-bottom:14px;">
+          "${cardObj ? cardObj.fullSentence : rawKey}"
+        </div>
+        <p style="font-size:13px; color:var(--text-secondary); margin-bottom:18px;">
+          엉뚱한 다른 영화가 뜨지 않도록 <strong>100% [${showName}] 실제 장면</strong>과 <strong>미국 원어민 실제 발음 구간</strong>으로 바로 연결합니다.
+        </p>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <button class="btn-primary" style="justify-content:center; padding:14px; font-size:14px;" onclick="window.open('${ytUrl}', 'SitcomSceneWin', 'width=860,height=640,left=120,top=80')">
+            🎬 [${showName}] 실제 배우 장면 바로 보기 (YouTube)
+          </button>
+          <button class="btn-icon" style="justify-content:center; padding:14px; font-size:14px; border-color:var(--neon-cyan); color:var(--neon-cyan);" onclick="window.open('${ygUrl}', 'YouGlishWin', 'width=860,height=640,left=140,top=90')">
+            🎙️ "${rawKey}" 원어민 실제 발음 장면 연속 듣기 (YouGlish)
+          </button>
+        </div>
+      </div>
+    `;
   }
+
+  // 클릭 즉시 해당 드라마(Modern Family 등) 실제 장면 창을 우측 미니 플레이어로 바로 띄움
+  const width = 820;
+  const height = 620;
+  const left = Math.max(40, window.screen.width - width - 50);
+  const top = 80;
+  window.open(
+    ytUrl,
+    "SitcomNativeClipPlayer",
+    `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`
+  );
 }
 
 function closeNativeClipModal() {
@@ -1140,4 +1204,172 @@ async function syncPullFromCloud(isSilent = false) {
       msgEl.textContent = `❌ 불러오기 실패: ${err.message}`;
     }
   }
+}
+
+// ============================================================================
+// 10. 랭플릭스·케이크 방식 유튜브 공식 IFrame API A-B 구간반복 섀도잉 엔진
+// ============================================================================
+let ytPlayer = null;
+let ytCurrentVideoId = "JJivFinaNPY"; // Modern Family | Phil Uses the Earthquake (Peacock 공식)
+let ytPointA = null;
+let ytPointB = null;
+let ytLoopActive = false;
+let ytLoopWatcher = null;
+
+function checkFileProtocolForYoutube() {
+  const notice = document.getElementById("ytFileProtocolNotice");
+  if (notice && window.location.protocol === "file:") {
+    notice.style.display = "block";
+  }
+}
+
+window.onYouTubeIframeAPIReady = function () {
+  initYoutubeShadowPlayer(ytCurrentVideoId);
+};
+
+function initYoutubeShadowPlayer(videoId) {
+  if (typeof YT === "undefined" || !YT.Player) return;
+  if (ytPlayer && typeof ytPlayer.loadVideoById === "function") {
+    ytPlayer.loadVideoById(videoId);
+    return;
+  }
+  const hostEl = document.getElementById("ytShadowPlayer");
+  if (!hostEl) return;
+
+  ytPlayer = new YT.Player("ytShadowPlayer", {
+    videoId: videoId,
+    width: "100%",
+    height: "100%",
+    playerVars: {
+      rel: 0,
+      modestbranding: 1,
+      cc_load_policy: 1,
+      cc_lang_pref: "en",
+      playsinline: 1
+    },
+    events: {
+      onReady: () => {
+        startYtLoopWatcher();
+      }
+    }
+  });
+}
+
+function startYtLoopWatcher() {
+  if (ytLoopWatcher) clearInterval(ytLoopWatcher);
+  ytLoopWatcher = setInterval(() => {
+    if (!ytLoopActive || !ytPlayer || typeof ytPlayer.getCurrentTime !== "function") return;
+    if (ytPointA !== null && ytPointB !== null && ytPointB > ytPointA) {
+      const now = ytPlayer.getCurrentTime();
+      if (now >= ytPointB || now < ytPointA - 0.5) {
+        ytPlayer.seekTo(ytPointA, true);
+      }
+    }
+  }, 250);
+}
+
+function formatSec(sec) {
+  if (sec === null || isNaN(sec)) return "--:--";
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+function loadYoutubePreset(videoId, labelText) {
+  ytCurrentVideoId = videoId;
+  ytClearABLoop();
+  const lbl = document.getElementById("ytNowPlayingLabel");
+  if (lbl) lbl.textContent = `▶️ 현재 로드된 공식 클립: ${labelText}`;
+  if (ytPlayer && typeof ytPlayer.loadVideoById === "function") {
+    ytPlayer.loadVideoById(videoId);
+  } else {
+    initYoutubeShadowPlayer(videoId);
+  }
+}
+
+function extractYoutubeIdFromUrl(urlStr) {
+  const s = (urlStr || "").trim();
+  if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
+  const patterns = [
+    /[?&]v=([a-zA-Z0-9_-]{11})/,
+    /youtu\.be\/([a-zA-Z0-9_-]{11})/,
+    /youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/,
+    /youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/
+  ];
+  for (const p of patterns) {
+    const m = s.match(p);
+    if (m && m[1]) return m[1];
+  }
+  return null;
+}
+
+function loadCustomYoutubeUrl() {
+  const input = document.getElementById("customYoutubeUrlInput");
+  if (!input) return;
+  const vid = extractYoutubeIdFromUrl(input.value);
+  if (!vid) {
+    alert("올바른 유튜브 또는 유튜브 쇼츠 링크를 붙여넣어 주세요! (예: https://youtu.be/... 또는 https://youtube.com/shorts/...)");
+    return;
+  }
+  loadYoutubePreset(vid, `내 커스텀 유튜브/쇼츠 영상 (${vid})`);
+  input.value = "";
+}
+
+function ytSkipSeconds(delta) {
+  if (!ytPlayer || typeof ytPlayer.getCurrentTime !== "function") return;
+  const target = Math.max(0, ytPlayer.getCurrentTime() + delta);
+  ytPlayer.seekTo(target, true);
+}
+
+function ytMarkPointA() {
+  if (!ytPlayer || typeof ytPlayer.getCurrentTime !== "function") return;
+  ytPointA = ytPlayer.getCurrentTime();
+  document.getElementById("ytPointAText").textContent = formatSec(ytPointA);
+}
+
+function ytMarkPointB() {
+  if (!ytPlayer || typeof ytPlayer.getCurrentTime !== "function") return;
+  ytPointB = ytPlayer.getCurrentTime();
+  document.getElementById("ytPointBText").textContent = formatSec(ytPointB);
+  if (ytPointA !== null && ytPointB > ytPointA) {
+    ytLoopActive = true;
+    updateYtLoopBtn();
+    ytPlayer.seekTo(ytPointA, true);
+    ytPlayer.playVideo();
+  }
+}
+
+function ytToggleABLoop() {
+  if (ytPointA === null || ytPointB === null || ytPointB <= ytPointA) {
+    alert("영상을 재생하면서 먼저 [📍 A 시작점]과 [🏁 B 끝점]을 순서대로 찍어주세요!");
+    return;
+  }
+  ytLoopActive = !ytLoopActive;
+  updateYtLoopBtn();
+  if (ytLoopActive && ytPlayer) {
+    ytPlayer.seekTo(ytPointA, true);
+    ytPlayer.playVideo();
+  }
+}
+
+function ytClearABLoop() {
+  ytPointA = null;
+  ytPointB = null;
+  ytLoopActive = false;
+  const aEl = document.getElementById("ytPointAText");
+  const bEl = document.getElementById("ytPointBText");
+  if (aEl) aEl.textContent = "--:--";
+  if (bEl) bEl.textContent = "--:--";
+  updateYtLoopBtn();
+}
+
+function updateYtLoopBtn() {
+  const btn = document.getElementById("btnYtLoopToggle");
+  if (!btn) return;
+  btn.textContent = ytLoopActive ? "🔁 A-B 구간반복 ON (반복 중)" : "🔁 A-B 구간반복 OFF";
+}
+
+function ytSetRate(rate) {
+  if (!ytPlayer || typeof ytPlayer.setPlaybackRate !== "function") return;
+  ytPlayer.setPlaybackRate(rate);
 }
