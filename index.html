@@ -982,7 +982,7 @@
               <div style="margin-top:14px; display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
                 <button class="btn-icon" onclick="speakCurrentCard(0.84)">🐢 0.8x 느리게</button>
                 <button class="btn-icon" onclick="speakCurrentCard(1.0)">🔊 원어민 Neural 음성</button>
-                <button class="btn-icon" style="border-color:var(--neon-cyan); color:var(--neon-cyan);" onclick="openNativeClipModalForCurrentCard()">🎬 실제 미드 배우 원음·장면 듣기</button>
+                <button class="btn-icon" style="border-color:var(--neon-cyan); color:var(--neon-cyan);" onclick="openNativeClipModalForCurrentCard()">🎬 실제 원어민 발음 영상 바로 재생</button>
                 <button class="btn-primary" id="btnRevealAnswer" onclick="revealCardAnswer()">👀 정답 & 원어민 뉘앙스 확인 (Space)</button>
               </div>
             </div>
@@ -1101,7 +1101,10 @@
             <button class="btn-icon" style="padding:7px 10px; font-size:12px;" onclick="ytClearABLoop()">초기화</button>
           </div>
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            <span style="font-size:12px; font-weight:700; color:var(--text-secondary);">속도:</span>
+            <span style="font-size:12px; font-weight:700; color:var(--text-secondary);">원클릭 10초 섀도잉:</span>
+            <button class="btn-icon" style="padding:5px 9px; font-size:12px; border-color:var(--neon-green);" onclick="ytJumpAndLoop(5, 16)">🎯 00:05~00:16 반복</button>
+            <button class="btn-icon" style="padding:5px 9px; font-size:12px; border-color:var(--neon-green);" onclick="ytJumpAndLoop(20, 32)">🎯 00:20~00:32 반복</button>
+            <span style="font-size:12px; font-weight:700; color:var(--text-secondary); margin-left:6px;">속도:</span>
             <button class="btn-icon" style="padding:5px 9px; font-size:12px;" onclick="ytSetRate(0.75)">0.75x</button>
             <button class="btn-icon" style="padding:5px 9px; font-size:12px;" onclick="ytSetRate(0.85)">0.85x</button>
             <button class="btn-icon" style="padding:5px 9px; font-size:12px;" onclick="ytSetRate(1.0)">1.0x</button>
@@ -1399,8 +1402,8 @@
   <!-- 유튜브 공식 IFrame API (랭플릭스·케이크 방식 구간반복 플레이어 엔진) -->
   <script src="https://www.youtube.com/iframe_api"></script>
 
-  <!-- 데이터 및 코어 스크립트 로드 (브라우저 캐시 강제 갱신 v4.5) -->
-  <script src="./data/fluent_db.js?v=4.5"></script>
-  <script src="./app.js?v=4.5"></script>
+  <!-- 데이터 및 코어 스크립트 로드 (브라우저 캐시 강제 갱신 v4.7) -->
+  <script src="./data/fluent_db.js?v=4.7"></script>
+  <script src="./app.js?v=4.7"></script>
 </body>
 </html>

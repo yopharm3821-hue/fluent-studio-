@@ -752,9 +752,9 @@ function stopSpeech() {
   }
 }
 
-// 실제 미드 배우 / 인터뷰 원어민 육성 영상 클립 다이렉트 재생기
-// (엉뚱한 타 영화가 나오는 GetYarn 대신, 현재 카드의 실제 드라마 시리즈[Modern Family / Friends / The Office]와
-//  에피소드·캐릭터·표현이 100% 일치하는 실제 장면 및 YouGlish 미국 원어민 발음 영상을 직접 띄웁니다)
+// 실제 원어민 / 미드·인터뷰 발음 영상 다이렉트 재생기
+// (유튜브 검색 목록이 아니라, 열리자마자 정확히 그 표현을 원어민이 말하는 초[Timestamp]로 점프해
+//  영어 자막 하이라이트와 함께 곧바로 자동 재생되는 YouGlish US 플레이어 + 대시보드 모달 연동)
 function openNativeClipModalForCurrentCard() {
   const cards = getTrackCards();
   const card = cards[appState.currentCardIdx];
@@ -763,66 +763,25 @@ function openNativeClipModalForCurrentCard() {
 }
 
 function openNativeClipModal(queryText, cardObj = null) {
-  const rawKey = (queryText || "").replace(/[~()]/g, "").trim();
-  currentClipSearchQuery = rawKey;
-
-  const seriesMap = {
-    modern_family: "Modern Family",
-    friends: "Friends",
-    big_bang: "The Big Bang Theory",
-    the_office: "The Office",
-    interview_pro: "English Interview",
-    vlog_work: "English Conversation"
-  };
-
-  const seriesId = (cardObj && cardObj.series) ? cardObj.series : appState.currentSeries;
-  const showName = seriesMap[seriesId] || (appState.currentTrack === "track_a" ? "Modern Family" : "The Office");
-  const epTag = (cardObj && cardObj.episode && cardObj.episode !== "all") ? ` ${cardObj.episode}` : "";
-  const charTag = (cardObj && cardObj.character) ? ` ${cardObj.character.split("(")[0].trim()}` : "";
-
-  // 모달을 열어① 해당 드라마(Modern Family 등) 실제 장면 유튜브 클립 검색과 ② YouGlish 원어민 발음 클립을 동시에 제공
-  const titleEl = document.getElementById("clipModalTitle");
-  if (titleEl) {
-    titleEl.textContent = `🎬 [${showName}${epTag}] "${rawKey}" 실제 배우 장면 & 원어민 육성`;
+  // "~" 기호나 괄호 등을 정리해 원어민 실제 검색 표현으로 변환 (예: "bring ~ up to speed" -> "up to speed")
+  let cleanPhrase = (queryText || "").replace(/\([^)]*\)/g, "").trim();
+  if (cleanPhrase.includes("~")) {
+    // "~" 앞뒤 중 더 길고 특징적인 핵심 구문을 자동 선택
+    const parts = cleanPhrase.split("~").map((s) => s.trim()).filter(Boolean);
+    cleanPhrase = parts.sort((a, b) => b.length - a.length)[0] || cleanPhrase.replace(/~/g, "").trim();
   }
+  currentClipSearchQuery = cleanPhrase;
 
-  const container = document.getElementById("youglishWidgetContainer");
-  const ytQuery = encodeURIComponent(`${showName}${epTag}${charTag} "${rawKey}" scene`);
-  const ygUrl = `https://youglish.com/pronounce/${encodeURIComponent(rawKey)}/english/us`;
-  const ytUrl = `https://www.youtube.com/results?search_query=${ytQuery}`;
+  // 열리자마자 검색 목록 없이 '정확히 그 표현을 말하는 타임스탬프 영상'이 즉시 자동 재생되는 YouGlish US 주소
+  const ygDirectUrl = `https://youglish.com/pronounce/${encodeURIComponent(cleanPhrase)}/english/us`;
 
-  if (container) {
-    container.innerHTML = `
-      <div style="text-align:center; max-width:640px; padding:10px;">
-        <div style="font-size:15px; font-weight:800; color:var(--neon-yellow); margin-bottom:8px;">
-          🎯 타겟 드라마: ${showName}${epTag} ${charTag ? `· (${charTag})` : ""}
-        </div>
-        <div style="font-size:18px; font-weight:800; margin-bottom:14px;">
-          "${cardObj ? cardObj.fullSentence : rawKey}"
-        </div>
-        <p style="font-size:13px; color:var(--text-secondary); margin-bottom:18px;">
-          엉뚱한 다른 영화가 뜨지 않도록 <strong>100% [${showName}] 실제 장면</strong>과 <strong>미국 원어민 실제 발음 구간</strong>으로 바로 연결합니다.
-        </p>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-          <button class="btn-primary" style="justify-content:center; padding:14px; font-size:14px;" onclick="window.open('${ytUrl}', 'SitcomSceneWin', 'width=860,height=640,left=120,top=80')">
-            🎬 [${showName}] 실제 배우 장면 바로 보기 (YouTube)
-          </button>
-          <button class="btn-icon" style="justify-content:center; padding:14px; font-size:14px; border-color:var(--neon-cyan); color:var(--neon-cyan);" onclick="window.open('${ygUrl}', 'YouGlishWin', 'width=860,height=640,left=140,top=90')">
-            🎙️ "${rawKey}" 원어민 실제 발음 장면 연속 듣기 (YouGlish)
-          </button>
-        </div>
-      </div>
-    `;
-  }
-
-  // 클릭 즉시 해당 드라마(Modern Family 등) 실제 장면 창을 우측 미니 플레이어로 바로 띄움
-  const width = 820;
-  const height = 620;
+  const width = 840;
+  const height = 640;
   const left = Math.max(40, window.screen.width - width - 50);
-  const top = 80;
+  const top = 70;
   window.open(
-    ytUrl,
-    "SitcomNativeClipPlayer",
+    ygDirectUrl,
+    "NativePronunciationPlayer",
     `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`
   );
 }
@@ -1236,17 +1195,22 @@ function initYoutubeShadowPlayer(videoId) {
   const hostEl = document.getElementById("ytShadowPlayer");
   if (!hostEl) return;
 
+  const playerVars = {
+    rel: 0,
+    modestbranding: 1,
+    cc_load_policy: 1,
+    cc_lang_pref: "en",
+    playsinline: 1
+  };
+  if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+    playerVars.origin = window.location.origin;
+  }
+
   ytPlayer = new YT.Player("ytShadowPlayer", {
     videoId: videoId,
     width: "100%",
     height: "100%",
-    playerVars: {
-      rel: 0,
-      modestbranding: 1,
-      cc_load_policy: 1,
-      cc_lang_pref: "en",
-      playsinline: 1
-    },
+    playerVars: playerVars,
     events: {
       onReady: () => {
         startYtLoopWatcher();
@@ -1372,4 +1336,19 @@ function updateYtLoopBtn() {
 function ytSetRate(rate) {
   if (!ytPlayer || typeof ytPlayer.setPlaybackRate !== "function") return;
   ytPlayer.setPlaybackRate(rate);
+}
+
+// 케이크/랭플릭스 스타일: 클릭 한 번으로 특정 초(A~B) 구간을 자동 세팅하고 무한 반복 재생
+function ytJumpAndLoop(startSec, endSec) {
+  if (!ytPlayer || typeof ytPlayer.seekTo !== "function") return;
+  ytPointA = startSec;
+  ytPointB = endSec;
+  ytLoopActive = true;
+  const aEl = document.getElementById("ytPointAText");
+  const bEl = document.getElementById("ytPointBText");
+  if (aEl) aEl.textContent = formatSec(ytPointA);
+  if (bEl) bEl.textContent = formatSec(ytPointB);
+  updateYtLoopBtn();
+  ytPlayer.seekTo(startSec, true);
+  ytPlayer.playVideo();
 }
