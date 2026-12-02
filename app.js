@@ -58,13 +58,30 @@ window.addEventListener("DOMContentLoaded", () => {
     syncPullFromCloud(true);
   }
 
-  // 스페이스바로 정답 공개 단축키 지원
+  // 단축키 지원 (STEP 1: Space 정답 공개 / STEP 2 소장영상: Space 재생정지, R 문장반복, ←/→ 이전/다음 대사)
   window.addEventListener("keydown", (e) => {
-    if (e.code === "Space" && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") {
-      const neuralPanel = document.getElementById("tab_neural");
-      if (neuralPanel && neuralPanel.classList.contains("active")) {
+    if (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "TEXTAREA") return;
+    const neuralPanel = document.getElementById("tab_neural");
+    const detoxPanel = document.getElementById("tab_detox");
+
+    if (neuralPanel && neuralPanel.classList.contains("active") && e.code === "Space") {
+      e.preventDefault();
+      revealCardAnswer();
+    } else if (detoxPanel && detoxPanel.classList.contains("active") && localVideoFileLoaded) {
+      const vid = document.getElementById("localVideoPlayer");
+      if (!vid) return;
+      if (e.code === "Space") {
         e.preventDefault();
-        revealCardAnswer();
+        if (vid.paused) vid.play(); else vid.pause();
+      } else if (e.code === "KeyR") {
+        e.preventDefault();
+        toggleLocalSentenceLoop();
+      } else if (e.code === "ArrowLeft") {
+        e.preventDefault();
+        jumpLocalSub(-1);
+      } else if (e.code === "ArrowRight") {
+        e.preventDefault();
+        jumpLocalSub(1);
       }
     }
   });
@@ -1169,11 +1186,29 @@ async function syncPullFromCloud(isSilent = false) {
 // 10. 랭플릭스·케이크 방식 유튜브 공식 IFrame API A-B 구간반복 섀도잉 엔진
 // ============================================================================
 let ytPlayer = null;
-let ytCurrentVideoId = "JJivFinaNPY"; // Modern Family | Phil Uses the Earthquake (Peacock 공식)
+let ytCurrentVideoId = "XnbCSboujF4"; // EP 01. Vogue 73 Questions With Taylor Swift (임베드 100% 검증 완료)
 let ytPointA = null;
 let ytPointB = null;
 let ytLoopActive = false;
 let ytLoopWatcher = null;
+
+function onCuratedYoutubeChange() {
+  const sel = document.getElementById("curatedYoutubeSelect");
+  if (!sel) return;
+  const vid = sel.value;
+  const label = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : vid;
+  loadYoutubePreset(vid, label);
+}
+
+function selectCuratedVideo(vid) {
+  const sel = document.getElementById("curatedYoutubeSelect");
+  if (sel) {
+    sel.value = vid;
+    onCuratedYoutubeChange();
+  } else {
+    loadYoutubePreset(vid, vid);
+  }
+}
 
 function checkFileProtocolForYoutube() {
   const notice = document.getElementById("ytFileProtocolNotice");
@@ -1351,4 +1386,395 @@ function ytJumpAndLoop(startSec, endSec) {
   updateYtLoopBtn();
   ytPlayer.seekTo(startSec, true);
   ytPlayer.playVideo();
+}
+
+// ============================================================================
+// 11. 내 소장 미드(.mp4/.mkv) + 이중자막(.srt/.vtt/.smi) 2-2-2 섀도잉 엔진 (v5.0)
+// - UTF-8 / 구형 한국어 EUC-KR 자동 감지 파싱 (통합 SMI 한/영 동시 분리 지원)
+// - 문장 클릭 즉시 점프 + 현재 문장 무한 반복(R) + 2-2-2 자막 토글 + 원클릭 에빙하우스 저장
+// ============================================================================
+let localVideoFileLoaded = false;
+let localVideoName = "Modern Family";
+let localEngSubs = []; // [{ start, end, text }]
+let localKorSubs = []; // [{ start, end, text }]
+let localSubDisplayMode = "both"; // both | eng | none
+let localSentenceLoopActive = false;
+let localCurrentSubIdx = -1;
+let localSubOffsetSec = 0;
+
+function switchStep2Mode(mode) {
+  const localBox = document.getElementById("localVideoStudioBox");
+  const ytBox = document.getElementById("youtubeStudioBox");
+  const btnLocal = document.getElementById("btnModeLocalVideo");
+  const btnYt = document.getElementById("btnModeYoutube");
+  if (!localBox || !ytBox) return;
+
+  if (mode === "local") {
+    localBox.style.display = "block";
+    ytBox.style.display = "none";
+    btnLocal.className = "btn-primary";
+    btnYt.className = "btn-icon";
+  } else {
+    localBox.style.display = "none";
+    ytBox.style.display = "block";
+    btnLocal.className = "btn-icon";
+    btnYt.className = "btn-primary";
+  }
+}
+
+function handleLocalVideoFile(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const videoEl = document.getElementById("localVideoPlayer");
+  if (!videoEl) return;
+
+  const objUrl = URL.createObjectURL(file);
+  videoEl.src = objUrl;
+  localVideoFileLoaded = true;
+  localVideoName = file.name.replace(/\.[^/.]+$/, "");
+  document.getElementById("localVideoFileLabel").textContent = `✅ ${file.name}`;
+
+  videoEl.ontimeupdate = onLocalVideoTimeUpdate;
+  videoEl.play().catch(() => {});
+}
+
+async function readSubtitleFileSmart(file) {
+  const buf = await file.arrayBuffer();
+  let text = new TextDecoder("utf-8").decode(buf);
+  // 한글 깨짐 문자(U+FFFD)가 감지되면 한국어 구형 SMI/SRT 인코딩(euc-kr)으로 자동 재디코딩
+  if ((text.match(/\uFFFD/g) || []).length > 3) {
+    try {
+      text = new TextDecoder("euc-kr").decode(buf);
+    } catch (e) {}
+  }
+  return text;
+}
+
+async function handleLocalSubFile(input, langType) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const rawText = await readSubtitleFileSmart(file);
+  const ext = file.name.split(".").pop().toLowerCase();
+
+  if (ext === "smi") {
+    const parsedSmi = parseSMIDual(rawText);
+    if (parsedSmi.eng.length > 0 && parsedSmi.kor.length > 0) {
+      // 한/영 통합 SMI 파일인 경우 둘 다 자동으로 채워줌!
+      localEngSubs = parsedSmi.eng;
+      localKorSubs = parsedSmi.kor;
+      document.getElementById("localEngSubLabel").textContent = `✅ 통합 SMI 영어 (${localEngSubs.length}문장)`;
+      document.getElementById("localKorSubLabel").textContent = `✅ 통합 SMI 한글 (${localKorSubs.length}문장)`;
+    } else {
+      const list = parsedSmi.all;
+      if (langType === "eng") {
+        localEngSubs = list;
+        document.getElementById("localEngSubLabel").textContent = `✅ ${file.name} (${list.length}문장)`;
+      } else {
+        localKorSubs = list;
+        document.getElementById("localKorSubLabel").textContent = `✅ ${file.name} (${list.length}문장)`;
+      }
+    }
+  } else {
+    const list = parseSRT(rawText);
+    if (langType === "eng") {
+      localEngSubs = list;
+      document.getElementById("localEngSubLabel").textContent = `✅ ${file.name} (${list.length}문장)`;
+    } else {
+      localKorSubs = list;
+      document.getElementById("localKorSubLabel").textContent = `✅ ${file.name} (${list.length}문장)`;
+    }
+  }
+
+  renderLocalSubScriptList();
+  onLocalVideoTimeUpdate();
+}
+
+function parseTimeToSeconds(tStr) {
+  const clean = tStr.trim().replace(",", ".");
+  const parts = clean.split(":");
+  if (parts.length === 3) {
+    return parseInt(parts[0], 10) * 3600 + parseInt(parts[1], 10) * 60 + parseFloat(parts[2]);
+  } else if (parts.length === 2) {
+    return parseInt(parts[0], 10) * 60 + parseFloat(parts[1]);
+  }
+  return 0;
+}
+
+function parseSRT(raw) {
+  const blocks = raw.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split(/\n\s*\n/);
+  const result = [];
+  for (const b of blocks) {
+    const lines = b.trim().split("\n");
+    if (lines.length < 2) continue;
+    const timeLineIdx = lines.findIndex((l) => l.includes("-->"));
+    if (timeLineIdx === -1) continue;
+    const times = lines[timeLineIdx].split("-->");
+    const start = parseTimeToSeconds(times[0]);
+    const end = parseTimeToSeconds(times[1].split(" ")[0]);
+    const text = lines
+      .slice(timeLineIdx + 1)
+      .join(" ")
+      .replace(/<[^>]+>/g, "")
+      .replace(/\{[^}]+\}/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (text) result.push({ start, end: end > start ? end : start + 3, text });
+  }
+  return result;
+}
+
+function parseSMIDual(raw) {
+  const syncRegex = /<SYNC\s+Start=(\d+)[^>]*>([\s\S]*?)(?=<SYNC\s+Start=|$)/gi;
+  const eng = [];
+  const kor = [];
+  const all = [];
+  let match;
+  while ((match = syncRegex.exec(raw)) !== null) {
+    const startSec = parseInt(match[1], 10) / 1000.0;
+    const chunk = match[2];
+    const cleanText = chunk
+      .replace(/<br\s*\/?>/gi, " ")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/<[^>]+>/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    const isEngClass = /Class\s*=\s*['"]?(EN|US|ENG)/i.test(chunk);
+    const isKorClass = /Class\s*=\s*['"]?(KR|KO|KOR)/i.test(chunk);
+
+    if (cleanText) {
+      const item = { start: startSec, end: startSec + 4, text: cleanText };
+      all.push(item);
+      if (isEngClass) eng.push(item);
+      else if (isKorClass) kor.push(item);
+      else if (/[가-힣]/.test(cleanText)) kor.push(item);
+      else if (/[a-zA-Z]/.test(cleanText)) eng.push(item);
+    }
+  }
+  // end 타임스탬프를 다음 자막 시작 직전으로 정밀 보정
+  [eng, kor, all].forEach((arr) => {
+    for (let i = 0; i < arr.length - 1; i++) {
+      arr[i].end = Math.min(arr[i].start + 6, Math.max(arr[i].start + 0.8, arr[i + 1].start - 0.05));
+    }
+  });
+  return { eng, kor, all };
+}
+
+function getActiveSubtitle(list, tSec) {
+  for (let i = 0; i < list.length; i++) {
+    if (tSec >= list[i].start && tSec <= list[i].end) {
+      return { idx: i, item: list[i] };
+    }
+  }
+  return { idx: -1, item: null };
+}
+
+function findMatchingKorSub(startSec, endSec) {
+  if (localKorSubs.length === 0) return "";
+  const mid = (startSec + endSec) / 2;
+  let best = "";
+  let bestDiff = 2.5;
+  for (const k of localKorSubs) {
+    const kMid = (k.start + k.end) / 2;
+    const diff = Math.abs(kMid - mid);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      best = k.text;
+    }
+  }
+  return best;
+}
+
+function onLocalVideoTimeUpdate() {
+  const vid = document.getElementById("localVideoPlayer");
+  if (!vid) return;
+  const curTime = vid.currentTime + localSubOffsetSec;
+
+  // 현재 문장 무한반복(R)이 켜져 있으면 해당 대사가 끝나자마자 시작 초로 즉시 되감기!
+  if (localSentenceLoopActive && localCurrentSubIdx >= 0 && localEngSubs[localCurrentSubIdx]) {
+    const active = localEngSubs[localCurrentSubIdx];
+    if (curTime >= active.end) {
+      vid.currentTime = Math.max(0, active.start - localSubOffsetSec);
+      return;
+    }
+  }
+
+  const engRes = getActiveSubtitle(localEngSubs, curTime);
+  const korRes = getActiveSubtitle(localKorSubs, curTime);
+
+  if (engRes.idx !== -1 && engRes.idx !== localCurrentSubIdx) {
+    localCurrentSubIdx = engRes.idx;
+    highlightActiveLocalSubRow(localCurrentSubIdx);
+  }
+
+  const engEl = document.getElementById("overlayEngText");
+  const korEl = document.getElementById("overlayKorText");
+  if (!engEl || !korEl) return;
+
+  if (localSubDisplayMode === "none") {
+    engEl.textContent = "🎧 [3단계 무자막 체화 모드] 소리에만 집중해서 원어민 속도로 따라 말해보세요!";
+    engEl.style.color = "#6B7280";
+    korEl.textContent = "";
+  } else if (localSubDisplayMode === "eng") {
+    engEl.textContent = engRes.item ? engRes.item.text : "...";
+    engEl.style.color = "#FDE047";
+    korEl.textContent = "";
+  } else {
+    engEl.textContent = engRes.item ? engRes.item.text : (localEngSubs.length > 0 ? "..." : "영어 자막(.srt/.smi)을 불러와 주세요");
+    engEl.style.color = "#FDE047";
+    korEl.textContent = korRes.item ? korRes.item.text : "";
+  }
+}
+
+function highlightActiveLocalSubRow(idx) {
+  document.querySelectorAll(".local-sub-row").forEach((el) => {
+    el.style.borderColor = "var(--border-color)";
+    el.style.background = "var(--bg-card)";
+  });
+  const activeRow = document.getElementById(`localSubRow_${idx}`);
+  if (activeRow) {
+    activeRow.style.borderColor = "var(--neon-yellow)";
+    activeRow.style.background = "var(--tag-bg)";
+    activeRow.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+}
+
+function renderLocalSubScriptList() {
+  const container = document.getElementById("localSubScriptList");
+  const countEl = document.getElementById("localSubCount");
+  const searchInput = document.getElementById("localSubSearchInput");
+  if (!container) return;
+
+  const baseList = localEngSubs.length > 0 ? localEngSubs : localKorSubs;
+  if (countEl) countEl.textContent = baseList.length;
+
+  const kw = (searchInput ? searchInput.value : "").trim().toLowerCase();
+  const filtered = baseList
+    .map((item, idx) => ({ ...item, origIdx: idx }))
+    .filter((item) => !kw || item.text.toLowerCase().includes(kw));
+
+  if (filtered.length === 0) {
+    container.innerHTML = `<div style="font-size:12px; color:var(--text-secondary); padding:16px; text-align:center;">일치하는 대사가 없습니다.</div>`;
+    return;
+  }
+
+  // 성능을 위해 최대 450문장까지 부드럽게 렌더링 (검색 시 전체 필터링)
+  const visible = filtered.slice(0, 450);
+  container.innerHTML = visible
+    .map((item) => {
+      const korMatch = localEngSubs.length > 0 ? findMatchingKorSub(item.start, item.end) : "";
+      const safeEng = item.text.replace(/'/g, "\\'").replace(/"/g, "&quot;");
+      const safeKor = korMatch.replace(/'/g, "\\'").replace(/"/g, "&quot;");
+      return `
+        <div id="localSubRow_${item.origIdx}" class="local-sub-row" onclick="seekToLocalSub(${item.origIdx})" style="
+          padding: 9px 11px;
+          border-radius: 10px;
+          border: 1px solid var(--border-color);
+          background: var(--bg-card);
+          cursor: pointer;
+          transition: all 0.15s;
+        ">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:3px;">
+            <span style="font-size:11px; font-family:'JetBrains Mono', monospace; color:var(--neon-cyan);">${formatSec(item.start)}</span>
+            <button class="btn-icon" style="padding:2px 7px; font-size:11px;" onclick="event.stopPropagation(); addLocalLineToEbbinghaus('${safeEng}', '${safeKor}')">➕ 단어장 저장</button>
+          </div>
+          <div style="font-size:13px; font-weight:700; color:var(--text-primary);">${item.text}</div>
+          ${korMatch ? `<div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">${korMatch}</div>` : ""}
+        </div>
+      `;
+    })
+    .join("");
+}
+
+function seekToLocalSub(idx) {
+  const vid = document.getElementById("localVideoPlayer");
+  const baseList = localEngSubs.length > 0 ? localEngSubs : localKorSubs;
+  if (!vid || !baseList[idx]) return;
+
+  localCurrentSubIdx = idx;
+  vid.currentTime = Math.max(0, baseList[idx].start - localSubOffsetSec);
+  vid.play().catch(() => {});
+  highlightActiveLocalSubRow(idx);
+}
+
+function jumpLocalSub(delta) {
+  const baseList = localEngSubs.length > 0 ? localEngSubs : localKorSubs;
+  if (baseList.length === 0) return;
+  const nextIdx = Math.max(0, Math.min(baseList.length - 1, (localCurrentSubIdx < 0 ? 0 : localCurrentSubIdx) + delta));
+  seekToLocalSub(nextIdx);
+}
+
+function toggleLocalSentenceLoop() {
+  localSentenceLoopActive = !localSentenceLoopActive;
+  const btn = document.getElementById("btnLocalSentenceLoop");
+  if (btn) {
+    btn.textContent = localSentenceLoopActive ? "🔁 현재 문장 무한반복 ON (R)" : "🔁 현재 문장 무한반복 OFF (R)";
+    btn.className = localSentenceLoopActive ? "btn-primary" : "btn-icon";
+  }
+}
+
+function setLocalSubDisplayMode(mode) {
+  localSubDisplayMode = mode;
+  document.getElementById("btnSubModeBoth").className = mode === "both" ? "btn-primary" : "btn-icon";
+  document.getElementById("btnSubModeEng").className = mode === "eng" ? "btn-primary" : "btn-icon";
+  document.getElementById("btnSubModeNone").className = mode === "none" ? "btn-primary" : "btn-icon";
+  onLocalVideoTimeUpdate();
+}
+
+function setLocalVideoRate(rate) {
+  const vid = document.getElementById("localVideoPlayer");
+  if (vid) vid.playbackRate = rate;
+}
+
+function adjustSubOffset(delta) {
+  localSubOffsetSec = Math.round((localSubOffsetSec + delta) * 10) / 10;
+  const el = document.getElementById("subOffsetLabel");
+  if (el) el.textContent = `${localSubOffsetSec >= 0 ? "+" : ""}${localSubOffsetSec.toFixed(1)}s`;
+  onLocalVideoTimeUpdate();
+}
+
+function sendCurrentLocalSubToEbbinghaus() {
+  const baseList = localEngSubs.length > 0 ? localEngSubs : localKorSubs;
+  if (localCurrentSubIdx < 0 || !baseList[localCurrentSubIdx]) {
+    alert("먼저 영상과 자막을 불러오고 저장하고 싶은 대사가 나오는 시점에서 눌러주세요!");
+    return;
+  }
+  const item = baseList[localCurrentSubIdx];
+  const kor = localEngSubs.length > 0 ? findMatchingKorSub(item.start, item.end) : "";
+  addLocalLineToEbbinghaus(item.text, kor);
+}
+
+function addLocalLineToEbbinghaus(engLine, korLine) {
+  const words = engLine.split(" ");
+  const blankIdx = Math.max(0, Math.floor(words.length / 2) - 1);
+  const targetChunk = words.slice(blankIdx, Math.min(words.length, blankIdx + 3)).join(" ");
+  const cloze = engLine.replace(targetChunk, "_____ _____ _____");
+
+  const newCard = {
+    id: `local_mf_${Date.now()}`,
+    rank: 99,
+    tier: "core_1500",
+    track: "track_a",
+    series: "modern_family",
+    episode: "all",
+    seriesLabel: `🎞️ 내 미드 수집 · ${localVideoName.slice(0, 18)}`,
+    vocabType: "미드 실전대사",
+    expression: targetChunk,
+    ipa: "/실전 미드 채집/",
+    korPrompt: korLine || `(모던 패밀리 실전 대사 인출) "${targetChunk}" 표현을 사용해 말해보세요`,
+    clozeSentence: cloze,
+    fullSentence: engLine,
+    literalTrap: `🎞️ 내가 직접 모던 패밀리(${localVideoName})를 보다가 저장한 실전 대사입니다.`,
+    nuanceTip: "💡 에빙하우스 망각곡선에 자동 등록되었습니다! 1초 만에 입에서 나올 때까지 복습하세요.",
+    tags: ["내미드채집", "실전대사"]
+  };
+
+  window.FLUENT_DB.cards.unshift(newCard);
+  appState.customCards.unshift(newCard);
+  appState.currentTrack = "track_a";
+  appState.currentSeries = "all";
+  appState.currentCardIdx = 0;
+  saveState();
+  renderCurrentCard();
+  renderCardQueue();
+  alert(`✅ STEP 1 에빙하우스 단어장에 저장 완료!\n\n"${engLine}"\n(PC·핸드폰 실시간 연동 ON 시 자동 동기화됩니다)`);
 }

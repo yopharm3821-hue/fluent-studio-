@@ -223,8 +223,9 @@
     }
 
     @media (max-width: 860px) {
-      .dashboard-hero {
-        grid-template-columns: 1fr;
+      .dashboard-hero,
+      #localPlayerGrid {
+        grid-template-columns: 1fr !important;
       }
     }
 
@@ -852,9 +853,9 @@
 
         <div class="track-switcher">
           <button class="track-btn active" id="btnTrackA" onclick="selectTrack('track_a')">
-            <span class="track-btn-badge">🎬 TRACK A · SITCOM UNIVERSE</span>
-            <div class="track-btn-title">시트콤 네이티브 코스 (모던패밀리 · 프렌즈 · 빅뱅이론)</div>
-            <div class="track-btn-desc">단어는 쉬운데 합쳐지면 뜻 유추가 안 되는 필수 숙어 + 시트콤 최빈출 중상급 핵심 어휘</div>
+            <span class="track-btn-badge">☕ TRACK A · FRIENDS SEASON 1 MASTER</span>
+            <div class="track-btn-title">프렌즈(Friends) 시즌 1 마스터 코스 (S01E01 ~ S01E10)</div>
+            <div class="track-btn-desc">넷플릭스 프렌즈 정주행 1:1 동기화! 에피소드별 필수 구동사·이디엄 & 중상급 어휘 완벽 정복</div>
           </button>
 
           <button class="track-btn" id="btnTrackB" onclick="selectTrack('track_b')">
@@ -879,16 +880,19 @@
             </select>
           </div>
           <div>
-            <label style="font-size:11px; font-weight:800; color:var(--neon-cyan);">🎬 방식 3번 · 전 시즌 랭킹 vs 에피소드 정주행</label>
+            <label style="font-size:11px; font-weight:800; color:var(--neon-cyan);">☕ 프렌즈(Friends) 시즌 1 에피소드별 정주행 선택</label>
             <select id="episodeFilterSelect" class="form-input" style="margin-top:4px; margin-bottom:0; padding:8px 10px; font-size:13px; font-weight:700;" onchange="onEpisodeFilterChange()">
-              <option value="all">🏆 전 시즌 최빈출 랭킹순 (Rank Mode)</option>
-              <option value="S01E01">🎬 S01E01 · Pilot (파일럿: 가족의 탄생)</option>
-              <option value="S01E02">🎬 S01E02 · The Bicycle Thief (자전거 도둑)</option>
-              <option value="S01E03">🎬 S01E03 · Come Fly With Me (모형 비행기)</option>
-              <option value="S01E04">🎬 S01E04 · The Incident (전처 디디의 방문)</option>
-              <option value="S01E05">🎬 S01E05 · Coal Digger (풋볼 파티와 오해)</option>
-              <option value="S01E06">🎬 S01E06 · Run for Your Wife (등교 첫날)</option>
-              <option value="S11E18">🎬 S11E18 · Finale (시즌 11 최종화)</option>
+              <option value="all">🏆 프렌즈 시즌 1 전체 보기 (S01E01 ~ S01E10)</option>
+              <option value="S01E01">☕ S01E01 · 파일럿 (레이첼 가출 & 첫 만남)</option>
+              <option value="S01E02">☕ S01E02 · 초음파 & 부모님 방문</option>
+              <option value="S01E03">☕ S01E03 · 엄지손가락 & 챈들러 금연</option>
+              <option value="S01E04">☕ S01E04 · 파자마 파티 & 첫 월급</option>
+              <option value="S01E05">☕ S01E05 · 빨래방 독립 & 재니스</option>
+              <option value="S01E06">☕ S01E06 · 조이 대역 오디션</option>
+              <option value="S01E07">☕ S01E07 · 뉴욕 대정전 & 프렌드존</option>
+              <option value="S01E08">☕ S01E08 · 할머니 장례식 & 챈들러 바이브</option>
+              <option value="S01E09">☕ S01E09 · 첫 추수감사절 & 문 잠김</option>
+              <option value="S01E10">☕ S01E10 · 새해 전야 파티 협정</option>
             </select>
           </div>
         </div>
@@ -1057,21 +1061,198 @@
     </section>
 
     <!-- ===================================================================
-         [STEP 2] 2-2-2 자막 디톡스 & 랭플릭스급 유튜브 IFrame 구간반복 섀도잉 스튜디오
+         [STEP 2] ☕ 넷플릭스 프렌즈(Friends) 2-2-2 섀도잉 가이드 & 공개 유튜브 스튜디오
          =================================================================== -->
     <section id="tab_detox" class="module-panel">
-      <!-- 🎬 랭플릭스·케이크 방식 유튜브 공식 IFrame A-B 구간반복 섀도잉 플레이어 -->
-      <div class="hero-card" style="margin-bottom:18px; border:2px solid var(--accent-primary);">
+      <!-- ☕ 넷플릭스 프렌즈(Friends) 2-2-2 & 문장별 무한반복 치트시트 카드 -->
+      <div class="hero-card" style="margin-bottom:16px; border:2px solid var(--neon-red); background:linear-gradient(135deg, var(--bg-card), rgba(229, 9, 20, 0.08));">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div>
+            <span style="font-size:12px; font-weight:800; color:#E50914;">🎬 NETFLIX FRIENDS 2-2-2 SHADOWING · 지금 구독 중인 넷플릭스 100% 활용</span>
+            <h3 style="font-size:19px; font-weight:800; margin-top:2px;">☕ 넷플릭스 프렌즈(Friends)로 실제 장면 무한 구간반복 섀도잉하기</h3>
+            <p style="font-size:13px; color:var(--text-secondary); margin-top:4px;">
+              PC 크롬에 무료 <strong>Language Reactor</strong>만 설치하면, 넷플릭스 프렌즈 화면 위에서 키보드 단축키 하나로 <strong>문장별 무한반복 & 2-2-2 자막 전환</strong>이 완벽하게 작동합니다!
+            </p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-primary" style="background:#E50914; box-shadow:0 4px 14px rgba(229,9,20,0.35);" onclick="window.open('https://www.netflix.com/title/70153404', '_blank')">
+              ▶️ 넷플릭스 프렌즈 바로 열기
+            </button>
+            <button class="btn-icon" onclick="window.open('https://chromewebstore.google.com/detail/language-reactor/hoombieeljmmljlkjmnheibnpciblicm', '_blank')">
+              🧩 Language Reactor (무료) 설치
+            </button>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-top:12px;">
+          <div style="background:var(--bg-input); border:1px solid var(--border-color); border-radius:10px; padding:9px 11px; font-size:12px;">
+            <strong style="color:var(--neon-yellow);">[S] 키</strong> · 지금 나온 문장 무한 반복
+          </div>
+          <div style="background:var(--bg-input); border:1px solid var(--border-color); border-radius:10px; padding:9px 11px; font-size:12px;">
+            <strong style="color:var(--neon-cyan);">[Q] 키</strong> · 문장 끝마다 자동 일시정지
+          </div>
+          <div style="background:var(--bg-input); border:1px solid var(--border-color); border-radius:10px; padding:9px 11px; font-size:12px;">
+            <strong style="color:var(--neon-green);">[A / D] 키</strong> · 바로 이전 / 다음 대사 점프
+          </div>
+          <div style="background:var(--bg-input); border:1px solid var(--border-color); border-radius:10px; padding:9px 11px; font-size:12px;">
+            <strong style="color:var(--tag-text);">[1 / 2] 키</strong> · 배속 느리게(0.8x) / 정속
+          </div>
+        </div>
+      </div>
+
+      <!-- 모드 스위치: [▶️ 저작권 프리 공개 유튜브 인터뷰/미드 섀도잉(기본)] vs [🎞️ 내 소장 영상 파일] -->
+      <div style="display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
+        <button class="btn-primary" id="btnModeYoutube" onclick="switchStep2Mode('youtube')">
+          🌟 저작권 프리 · 공개 유튜브 인터뷰 & 미드 공식 12편 섀도잉 코스 (추천/판매용 완벽호환)
+        </button>
+        <button class="btn-icon" id="btnModeLocalVideo" onclick="switchStep2Mode('local')">
+          🎞️ 내 소장 영상(.mp4/.mkv) + 자막(.srt/.smi) 불러오기
+        </button>
+      </div>
+
+      <!-- [MODE 1] 내 소장 미드(모던패밀리) 영상 + 한/영 이중자막 2-2-2 섀도잉 스튜디오 (보조 탭) -->
+      <div id="localVideoStudioBox" class="hero-card" style="display:none; margin-bottom:18px; border:2px solid var(--accent-primary);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <div>
+            <span style="font-size:12px; font-weight:800; color:var(--neon-yellow);">🎞️ PERSONAL SITCOM 2-2-2 ENGINE · 내 컴퓨터/폰 소장 미드 완전 정복기</span>
+            <h3 style="font-size:19px; font-weight:800; margin-top:2px;">소장 중인 모던 패밀리 영상 + 자막을 넣으면 0.1초 만에 2-2-2 섀도잉 머신으로 변신!</h3>
+          </div>
+          <span class="brand-badge">서버 업로드 없음 · 화질 100% 원본 · 저작권 걱정 ZERO</span>
+        </div>
+
+        <!-- 파일 3개 선택 바 (영상 + 영어자막 + 한글자막) -->
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:14px;">
+          <label style="background:var(--bg-input); border:1px dashed var(--accent-primary); border-radius:12px; padding:12px; cursor:pointer; text-align:center;">
+            <div style="font-size:13px; font-weight:800; color:var(--neon-cyan);">1️⃣ 미드 영상 파일 선택</div>
+            <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;" id="localVideoFileLabel">.mp4 / .mkv / .webm 선택</div>
+            <input type="file" id="inputLocalVideo" accept="video/*,.mkv,.mp4,.webm" style="display:none;" onchange="handleLocalVideoFile(this)" />
+          </label>
+          <label style="background:var(--bg-input); border:1px dashed var(--neon-yellow); border-radius:12px; padding:12px; cursor:pointer; text-align:center;">
+            <div style="font-size:13px; font-weight:800; color:var(--neon-yellow);">2️⃣ 영어 자막 파일 선택</div>
+            <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;" id="localEngSubLabel">.srt / .vtt / .smi 선택</div>
+            <input type="file" id="inputLocalEngSub" accept=".srt,.vtt,.smi,.txt" style="display:none;" onchange="handleLocalSubFile(this, 'eng')" />
+          </label>
+          <label style="background:var(--bg-input); border:1px dashed var(--neon-green); border-radius:12px; padding:12px; cursor:pointer; text-align:center;">
+            <div style="font-size:13px; font-weight:800; color:var(--neon-green);">3️⃣ 한글 자막 (선택/통합SMI가능)</div>
+            <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;" id="localKorSubLabel">.srt / .vtt / .smi 선택</div>
+            <input type="file" id="inputLocalKorSub" accept=".srt,.vtt,.smi,.txt" style="display:none;" onchange="handleLocalSubFile(this, 'kor')" />
+          </label>
+        </div>
+
+        <!-- 2-2-2 자막 디톡스 모드 즉시 전환 바 + 자막 싱크 미세조절 -->
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px; background:var(--bg-input); padding:10px 14px; border-radius:12px; border:1px solid var(--border-color);">
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            <span style="font-size:12px; font-weight:800; color:var(--text-secondary);">2-2-2 자막 모드:</span>
+            <button class="btn-primary" id="btnSubModeBoth" style="padding:6px 11px; font-size:12px;" onclick="setLocalSubDisplayMode('both')">1단계: 한+영 ON</button>
+            <button class="btn-icon" id="btnSubModeEng" style="padding:6px 11px; font-size:12px;" onclick="setLocalSubDisplayMode('eng')">2단계: 영어만 ON</button>
+            <button class="btn-icon" id="btnSubModeNone" style="padding:6px 11px; font-size:12px;" onclick="setLocalSubDisplayMode('none')">3단계: 무자막 OFF</button>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            <button class="btn-icon" id="btnLocalSentenceLoop" style="padding:6px 11px; font-size:12px; border-color:var(--neon-yellow);" onclick="toggleLocalSentenceLoop()">🔁 현재 문장 무한반복 OFF (R)</button>
+            <button class="btn-icon" style="padding:6px 9px; font-size:12px;" onclick="jumpLocalSub(-1)">◀ 이전 대사</button>
+            <button class="btn-icon" style="padding:6px 9px; font-size:12px;" onclick="jumpLocalSub(1)">다음 대사 ▶</button>
+            <button class="btn-icon" style="padding:6px 9px; font-size:12px;" onclick="setLocalVideoRate(0.75)">0.75x</button>
+            <button class="btn-icon" style="padding:6px 9px; font-size:12px;" onclick="setLocalVideoRate(0.9)">0.9x</button>
+            <button class="btn-icon" style="padding:6px 9px; font-size:12px;" onclick="setLocalVideoRate(1.0)">1.0x</button>
+          </div>
+        </div>
+
+        <!-- 메인 2단 레이아웃: 좌측 영상 플레이어 + 오버레이 자막 / 우측 전체 대본 스크립트 & 원클릭 에빙하우스 저장 -->
+        <div style="display:grid; grid-template-columns:1.45fr 1fr; gap:14px;" id="localPlayerGrid">
+          <div>
+            <div style="position:relative; width:100%; background:#000; border-radius:14px; overflow:hidden; border:1px solid var(--border-color);">
+              <video id="localVideoPlayer" controls style="width:100%; max-height:420px; display:block; background:#000;"></video>
+              <!-- 영상 하단 고대비 실시간 이중자막 오버레이 (2-2-2 모드에 따라 자동 변경) -->
+              <div id="localSubtitleOverlay" style="
+                background: rgba(0, 0, 0, 0.92);
+                padding: 14px 18px;
+                min-height: 86px;
+                text-align: center;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                gap: 4px;
+                border-top: 1px solid #263147;
+              ">
+                <div id="overlayEngText" style="font-size:21px; font-weight:800; color:#FDE047; line-height:1.35;">
+                  위에서 소장 중인 모던 패밀리 영상과 자막 파일을 선택해 주세요
+                </div>
+                <div id="overlayKorText" style="font-size:16px; font-weight:600; color:#FFFFFF; line-height:1.35;">
+                  (단축키: Space 재생/일시정지 · R 현재 문장 무한반복 · ←/→ 이전/다음 대사 점프)
+                </div>
+              </div>
+            </div>
+            <!-- 현재 재생 중인 문장 원클릭 에빙하우스 단어장 전송 바 -->
+            <div style="margin-top:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <button class="btn-primary" style="font-size:13px; padding:9px 14px;" onclick="sendCurrentLocalSubToEbbinghaus()">
+                ➕ 지금 나오는 이 대사를 STEP 1 에빙하우스 단어장에 즉시 저장!
+              </button>
+              <div style="display:flex; align-items:center; gap:6px; font-size:12px; color:var(--text-secondary);">
+                <span>자막 싱크:</span>
+                <button class="btn-icon" style="padding:4px 8px; font-size:11px;" onclick="adjustSubOffset(-0.5)">-0.5초</button>
+                <span id="subOffsetLabel" style="font-family:'JetBrains Mono', monospace; color:var(--neon-cyan);">0.0s</span>
+                <button class="btn-icon" style="padding:4px 8px; font-size:11px;" onclick="adjustSubOffset(0.5)">+0.5초</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 우측: 에피소드 전체 대본 타임라인 리스트 (클릭 즉시 그 초로 점프) -->
+          <div style="background:var(--bg-input); border:1px solid var(--border-color); border-radius:14px; padding:12px; display:flex; flex-direction:column; max-height:530px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
+              <span style="font-size:13px; font-weight:800;">📜 실시간 대본 타임라인 (<span id="localSubCount">0</span>문장)</span>
+              <input type="text" id="localSubSearchInput" class="form-input" style="margin:0; padding:5px 9px; font-size:12px; max-width:160px;" placeholder="🔍 대사 단어 검색..." oninput="renderLocalSubScriptList()" />
+            </div>
+            <div id="localSubScriptList" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding-right:4px;">
+              <div style="font-size:12px; color:var(--text-secondary); padding:16px; text-align:center; line-height:1.6;">
+                자막 파일(<code>.srt</code> / <code>.smi</code> / <code>.vtt</code>)을 불러오면<br/>
+                에피소드 전체 대사가 시간순으로 자동 정렬됩니다.<br/><br/>
+                • <strong>대사 클릭</strong> ➔ 0.01초 만에 그 장면으로 즉시 점프!<br/>
+                • <strong>[+저장] 클릭</strong> ➔ STEP 1 에빙하우스 복습 카드로 자동 추가!
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- [MODE 2 - 기본 메인] 🌟 저작권 프리 공개 유튜브 인터뷰(Vogue 73Q·토크쇼·TED) & 공식 미드 클립 구간반복 스튜디오 -->
+      <div id="youtubeStudioBox" class="hero-card" style="display:block; margin-bottom:18px; border:2px solid var(--accent-primary);">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
           <div>
-            <span style="font-size:12px; font-weight:800; color:var(--neon-cyan);">🎬 ZERO-COPYRIGHT EMBED STUDIO · 랭플릭스·케이크 방식 유튜브/쇼츠 구간반복 플레이어</span>
-            <h3 style="font-size:19px; font-weight:800; margin-top:2px;">실제 모던패밀리·더오피스 공식 클립 & 내가 원하는 유튜브/쇼츠 무한 구간반복 섀도잉</h3>
+            <span style="font-size:12px; font-weight:800; color:var(--neon-cyan);">🌟 100% COPYRIGHT-SAFE CURATION · 상업화 판매 & 내 공부 올인원 공개 유튜브 섀도잉 코스</span>
+            <h3 style="font-size:19px; font-weight:800; margin-top:2px;">Vogue 73 Questions · 할리우드 셀럽 인터뷰 · TED · 공식 미드 클립 12편 (추가결제 0원)</h3>
           </div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn-icon" style="font-size:12px; padding:6px 10px;" onclick="loadYoutubePreset('JJivFinaNPY', '모던 패밀리 · Phil Earthquake (Peacock 공식)')">🏠 모던패밀리 #1</button>
-            <button class="btn-icon" style="font-size:12px; padding:6px 10px;" onclick="loadYoutubePreset('ORfWypnbbyk', '모던 패밀리 · Claire Fun Parent (Peacock 공식)')">🏠 모던패밀리 #2</button>
-            <button class="btn-icon" style="font-size:12px; padding:6px 10px;" onclick="loadYoutubePreset('ZC-Mk2iIXgk', '더 오피스 · Michael Best Meetings (공식)')">📎 더오피스 #1</button>
-            <button class="btn-icon" style="font-size:12px; padding:6px 10px;" onclick="loadYoutubePreset('dXJW2m23CFU', '더 오피스 · Conference Room (공식)')">📎 더오피스 #2</button>
+          <span class="brand-badge">임베드 100% 검증 완료 · 자막 CC 지원</span>
+        </div>
+
+        <!-- 검증된 12편 공개 유튜브 명품 커리큘럼 원클릭 선택 드롭다운 + 빠른 필터 -->
+        <div style="display:grid; grid-template-columns:1.5fr 1fr; gap:10px; margin-bottom:12px;">
+          <select id="curatedYoutubeSelect" class="form-input" style="margin:0; font-weight:700; font-size:13px;" onchange="onCuratedYoutubeChange()">
+            <optgroup label="💎 Vogue 73 Questions (일상 폭풍 질문 · 원어민 리얼 회화 1위)">
+              <option value="XnbCSboujF4">EP 01. [Vogue 73Q] Taylor Swift (또렷한 미국 발음 · 일상/감정 고급어휘)</option>
+              <option value="N8HqyuLBqnU">EP 02. [Vogue 73Q] Emma Stone (유머러스한 시트콤급 미국 구어체 & 연음)</option>
+              <option value="MGO4_8YRKro">EP 03. [Vogue 73Q] Zendaya (트렌디한 현대 미국인 리듬 & 리액션)</option>
+            </optgroup>
+            <optgroup label="🎙️ 할리우드 셀럽 토크쇼 인터뷰 (지미 팰런 공식 채널)">
+              <option value="PKygRju86oI">EP 04. [토크쇼] Anne Hathaway (지적이고 교양 있는 중상급 어휘의 교과서)</option>
+              <option value="SudIwokEQKk">EP 05. [토크쇼] Emma Watson (명확한 딕션 & 세련된 인터뷰 매너)</option>
+              <option value="GDhF1ReKu4I">EP 06. [토크쇼] Ryan Reynolds (미국식 위트·유머·고급 표현 끝판왕)</option>
+              <option value="_5CTg5asoC0">EP 07. [토크쇼] Tom Holland (자연스러운 일상 스토리텔링 & 구동사)</option>
+            </optgroup>
+            <optgroup label="🏠 모던 패밀리 & 더 오피스 공식 클립 (Peacock / NBC 공식)">
+              <option value="JJivFinaNPY">EP 08. [모던패밀리 공식] Phil Uses the Earthquake (일상 가족 시트콤)</option>
+              <option value="ORfWypnbbyk">EP 09. [모던패밀리 공식] Claire as the Fun Parent (빠른 부부 구어체)</option>
+              <option value="ZC-Mk2iIXgk">EP 10. [더오피스 공식] Michael's Best Meetings (오피스/비즈니스 실전)</option>
+              <option value="dXJW2m23CFU">EP 11. [더오피스 공식] Conference Room Meetings (직장 회의 표현)</option>
+            </optgroup>
+            <optgroup label="💼 TED 스피킹 & 프로페셔널 발성">
+              <option value="E_xEqcdtUI8">EP 12. [TED 스피킹] How To Speak So People Want To Listen (발성·억양)</option>
+            </optgroup>
+          </select>
+
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            <button class="btn-icon" style="font-size:12px; padding:7px 10px;" onclick="selectCuratedVideo('XnbCSboujF4')">💎 테일러 73Q</button>
+            <button class="btn-icon" style="font-size:12px; padding:7px 10px;" onclick="selectCuratedVideo('PKygRju86oI')">🎙️ 앤 해서웨이</button>
+            <button class="btn-icon" style="font-size:12px; padding:7px 10px;" onclick="selectCuratedVideo('JJivFinaNPY')">🏠 모던패밀리</button>
+            <button class="btn-icon" style="font-size:12px; padding:7px 10px;" onclick="selectCuratedVideo('ZC-Mk2iIXgk')">📎 더오피스</button>
           </div>
         </div>
 
@@ -1111,7 +1292,7 @@
           </div>
         </div>
         <div id="ytNowPlayingLabel" style="font-size:12px; color:var(--neon-green); font-weight:700; margin-top:8px; text-align:center;">
-          ▶️ 현재 로드된 공식 클립: 모던 패밀리 · Phil Uses the Earthquake (Peacock 공식 채널)
+          ▶️ 현재 로드된 공식 코스: EP 01. [Vogue 73Q] Taylor Swift (또렷한 미국 발음 · 일상/감정 고급어휘)
         </div>
       </div>
 
@@ -1402,8 +1583,8 @@
   <!-- 유튜브 공식 IFrame API (랭플릭스·케이크 방식 구간반복 플레이어 엔진) -->
   <script src="https://www.youtube.com/iframe_api"></script>
 
-  <!-- 데이터 및 코어 스크립트 로드 (브라우저 캐시 강제 갱신 v4.7) -->
-  <script src="./data/fluent_db.js?v=4.7"></script>
-  <script src="./app.js?v=4.7"></script>
+  <!-- 데이터 및 코어 스크립트 로드 (브라우저 캐시 강제 갱신 v6.0 Friends Master) -->
+  <script src="./data/fluent_db.js?v=6.0"></script>
+  <script src="./app.js?v=6.0"></script>
 </body>
 </html>
