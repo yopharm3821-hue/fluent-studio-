@@ -23,7 +23,7 @@ let appState = {
   completedDays: [1],
   outputLogs: [],
   licenseOwner: "yopharm3821-hue",
-  timerSecondsLeft: 120 * 60,
+  timerSecondsLeft: 90 * 60,
   timerRunning: false,
   githubToken: "",
   gistId: "",
@@ -49,6 +49,7 @@ window.addEventListener("DOMContentLoaded", () => {
   renderPhonetics();
   render21DayTracker();
   updateStatsHeader();
+  updateTimerUI();
   updateCloudHeaderButton();
   initNeuralVoiceList();
   checkFileProtocolForYoutube();
@@ -58,15 +59,32 @@ window.addEventListener("DOMContentLoaded", () => {
     syncPullFromCloud(true);
   }
 
-  // 단축키 지원 (STEP 1: Space 정답 공개 / STEP 2 소장영상: Space 재생정지, R 문장반복, ←/→ 이전/다음 대사)
+  // 단축키 지원 (STEP 1 안키 스타일: Space 정답 보기, 1~4 다시/어려움/알맞음/쉬움 즉시 평가 / STEP 2 소장영상 단축키)
   window.addEventListener("keydown", (e) => {
     if (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "TEXTAREA") return;
     const neuralPanel = document.getElementById("tab_neural");
     const detoxPanel = document.getElementById("tab_detox");
 
-    if (neuralPanel && neuralPanel.classList.contains("active") && e.code === "Space") {
-      e.preventDefault();
-      revealCardAnswer();
+    if (neuralPanel && neuralPanel.classList.contains("active")) {
+      const backBar = document.getElementById("ankiBackActionBar");
+      const isRevealed = backBar && backBar.style.display !== "none";
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (!isRevealed) revealCardAnswer();
+        else speakCurrentCard(1.0);
+      } else if (isRevealed && e.key === "1") {
+        e.preventDefault();
+        gradeCard("again");
+      } else if (isRevealed && e.key === "2") {
+        e.preventDefault();
+        gradeCard("hard");
+      } else if (isRevealed && e.key === "3") {
+        e.preventDefault();
+        gradeCard("good");
+      } else if (isRevealed && e.key === "4") {
+        e.preventDefault();
+        gradeCard("easy");
+      }
     } else if (detoxPanel && detoxPanel.classList.contains("active") && localVideoFileLoaded) {
       const vid = document.getElementById("localVideoPlayer");
       if (!vid) return;
@@ -93,6 +111,9 @@ function loadState() {
     if (raw) {
       const parsed = JSON.parse(raw);
       appState = { ...appState, ...parsed };
+      if (appState.timerSecondsLeft > 90 * 60) {
+        appState.timerSecondsLeft = 90 * 60;
+      }
     }
   } catch (err) {
     console.warn("State load warning:", err);
@@ -115,6 +136,7 @@ function saveState(skipCloudAutoPush = false) {
     console.warn("State save warning:", err);
   }
   updateStatsHeader();
+  updateTimerUI();
   updateCloudHeaderButton();
 
   // 클라우드 연동이 켜져 있으면 학습 진도 변경 시 자동으로 백그라운드 업로드
@@ -141,8 +163,71 @@ function applyTheme(theme) {
 }
 
 // ============================================================================
-// 2. 하루 2시간(120분) 루틴 타이머
+// 2. 하루 90분(20분 · 40분 · 30분) 단계 자동 전환 타이머 & 맑은 알림음 엔진
+// - 90:00 ~ 70:00 (20분): STEP 1 에빙하우스 단어 암기
+// - 70:00 도달 시 알림음 + 팝업 → STEP 2 (2-2-2 섀도잉 40분) 전환 안내
+// - 30:00 도달 시 알림음 + 팝업 → STEP 3 (발성포인트 교정 & 녹음 30분) 전환 안내
+// - 00:00 도달 시 완료 팡파레 + STEP 4 (21일 챌린지 체크) 안내
 // ============================================================================
+let pendingNextTabId = "tab_detox";
+let pendingNextBtnId = "tabBtn_detox";
+
+function playPhaseChime(type = "next") {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    // 맑은 피아노/차임벨 3화음 (C5 -> E5 -> G5 -> C6)
+    const notes = type === "finish" ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25, 783.99];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+      gain.gain.setValueAtTime(0.001, now + idx * 0.16);
+      gain.gain.exponentialRampToValueAtTime(0.28, now + idx * 0.16 + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.16 + 0.65);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.16);
+      osc.stop(now + idx * 0.16 + 0.7);
+    });
+  } catch (e) {
+    console.warn("Audio chime info:", e);
+  }
+}
+
+function showPhaseAlert(icon, badge, title, body, nextTabId, nextBtnId) {
+  pendingNextTabId = nextTabId;
+  pendingNextBtnId = nextBtnId;
+  document.getElementById("phaseAlertIcon").textContent = icon;
+  document.getElementById("phaseAlertBadge").textContent = badge;
+  document.getElementById("phaseAlertTitle").textContent = title;
+  document.getElementById("phaseAlertBody").textContent = body;
+  document.getElementById("phaseAlertModal").classList.add("open");
+}
+
+function closePhaseAlertModal() {
+  document.getElementById("phaseAlertModal").classList.remove("open");
+}
+
+function goToNextPhaseFromAlert() {
+  closePhaseAlertModal();
+  const btn = document.getElementById(pendingNextBtnId);
+  switchTab(pendingNextTabId, btn);
+}
+
+function resetRoutineTimer() {
+  if (timerInterval) clearInterval(timerInterval);
+  appState.timerRunning = false;
+  appState.timerSecondsLeft = 90 * 60;
+  const btn = document.getElementById("timerToggleBtn");
+  if (btn) btn.textContent = "▶ 시작";
+  updateTimerUI();
+  saveState(true);
+}
+
 function toggleRoutineTimer() {
   const btn = document.getElementById("timerToggleBtn");
   if (appState.timerRunning) {
@@ -151,15 +236,52 @@ function toggleRoutineTimer() {
     btn.textContent = "▶ 재개";
   } else {
     appState.timerRunning = true;
-    btn.textContent = "⏸ 일시정지";
+    btn.textContent = "⏸ 정지";
+    // 브라우저 오디오 정책 해제를 위해 시작 시 AudioContext 활성화
     timerInterval = setInterval(() => {
       if (appState.timerSecondsLeft > 0) {
         appState.timerSecondsLeft--;
         updateTimerUI();
-      } else {
-        clearInterval(timerInterval);
-        appState.timerRunning = false;
-        btn.textContent = "🎉 2H 완료";
+
+        // 20분 경과 (남은 시간 70:00 = 4200초) -> STEP 2 전환 알림음!
+        if (appState.timerSecondsLeft === 70 * 60) {
+          playPhaseChime("next");
+          showPhaseAlert(
+            "🎬",
+            "20분 경과 · STEP 2 전환",
+            "STEP 1 (단어 암기 20분) 완료!",
+            "아주 잘하셨어요! 이제 STEP 2 (넷플릭스 프렌즈 2-2-2 & 섀도잉 40분)로 넘어가세요.",
+            "tab_detox",
+            "tabBtn_detox"
+          );
+        }
+        // 60분 경과 (남은 시간 30:00 = 1800초) -> STEP 3 전환 알림음!
+        else if (appState.timerSecondsLeft === 30 * 60) {
+          playPhaseChime("next");
+          showPhaseAlert(
+            "🎙️",
+            "60분 경과 · STEP 3 전환",
+            "STEP 2 (섀도잉 40분) 완료!",
+            "이제 마지막 30분! STEP 3 (발성포인트 교정 & 내 목소리 녹음 비교)로 넘어가세요.",
+            "tab_vocal",
+            "tabBtn_vocal"
+          );
+        }
+        // 90분 완료 (남은 시간 00:00) -> 완료 팡파레!
+        else if (appState.timerSecondsLeft === 0) {
+          clearInterval(timerInterval);
+          appState.timerRunning = false;
+          btn.textContent = "🎉 90분 완료";
+          playPhaseChime("finish");
+          showPhaseAlert(
+            "🎉",
+            "오늘의 90분 루틴 완벽 달성!",
+            "축하합니다! 1시간 30분 집중 학습을 완료했습니다!",
+            "STEP 4 (21일 챌린지)로 이동해 오늘의 출석 체크와 한 줄 아웃풋을 남겨보세요.",
+            "tab_output",
+            "tabBtn_output"
+          );
+        }
       }
     }, 1000);
   }
@@ -169,8 +291,20 @@ function updateTimerUI() {
   const mins = Math.floor(appState.timerSecondsLeft / 60);
   const secs = appState.timerSecondsLeft % 60;
   const disp = document.getElementById("routineTimerDisplay");
+  const phaseLbl = document.getElementById("timerPhaseLabel");
   if (disp) {
     disp.textContent = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  }
+  if (phaseLbl) {
+    if (appState.timerSecondsLeft > 70 * 60) {
+      phaseLbl.textContent = "STEP 1 (20분)";
+    } else if (appState.timerSecondsLeft > 30 * 60) {
+      phaseLbl.textContent = "STEP 2 (40분)";
+    } else if (appState.timerSecondsLeft > 0) {
+      phaseLbl.textContent = "STEP 3 (30분)";
+    } else {
+      phaseLbl.textContent = "🎉 완료";
+    }
   }
 }
 
@@ -202,8 +336,8 @@ function renderTrackButtons() {
   const btnA = document.getElementById("btnTrackA");
   const btnB = document.getElementById("btnTrackB");
   if (btnA && btnB) {
-    btnA.classList.toggle("active", appState.currentTrack === "track_a");
-    btnB.classList.toggle("active", appState.currentTrack === "track_b");
+    btnA.className = appState.currentTrack === "track_a" ? "btn-primary" : "btn-icon";
+    btnB.className = appState.currentTrack === "track_b" ? "btn-primary" : "btn-icon";
   }
   renderSeriesFilterBar();
 }
@@ -303,9 +437,13 @@ function renderCurrentCard() {
     statusEl.textContent = `🔒 기억 각인 주기: ${prog.intervalDays}일 간격 (${prog.status})`;
   }
 
-  // 정답 영역 초기화 (숨김)
+  // 안키(Anki) 스타일 앞면 초기화: [정답 보기]만 보이고 평가 4버튼 및 해설은 숨김
   const ansArea = document.getElementById("cardAnswerArea");
-  ansArea.classList.remove("visible");
+  const frontBar = document.getElementById("ankiFrontActionBar");
+  const backBar = document.getElementById("ankiBackActionBar");
+  if (ansArea) ansArea.classList.remove("visible");
+  if (frontBar) frontBar.style.display = "block";
+  if (backBar) backBar.style.display = "none";
 
   document.getElementById("cardExpTitle").textContent = card.expression;
   document.getElementById("cardFullSentence").textContent = card.fullSentence;
@@ -321,7 +459,11 @@ function revealCardAnswer() {
   if (!card) return;
 
   const ansArea = document.getElementById("cardAnswerArea");
-  ansArea.classList.add("visible");
+  const frontBar = document.getElementById("ankiFrontActionBar");
+  const backBar = document.getElementById("ankiBackActionBar");
+  if (ansArea) ansArea.classList.add("visible");
+  if (frontBar) frontBar.style.display = "none";
+  if (backBar) backBar.style.display = "block";
 
   // 빈칸 문장을 정답 하이라이트 문장으로 교체 표시
   const clozeEl = document.getElementById("cardClozeSentence");
@@ -342,16 +484,16 @@ function gradeCard(grade) {
 
   if (grade === "again") {
     nextInterval = 0;
-    statusText = "즉시 재인출 필요";
+    statusText = "다시 (10분)";
   } else if (grade === "hard") {
     nextInterval = 1;
-    statusText = "1일 주기 각인";
+    statusText = "어려움 (1일)";
   } else if (grade === "good") {
     nextInterval = prev.intervalDays === 0 ? 3 : Math.min(30, prev.intervalDays * 2);
-    statusText = `${nextInterval}일 주기 안정화`;
+    statusText = `알맞음 (${nextInterval}일)`;
   } else if (grade === "easy") {
     nextInterval = prev.intervalDays === 0 ? 7 : Math.min(60, prev.intervalDays * 3);
-    statusText = "장기 기억 각인 완료";
+    statusText = `쉬움 (${nextInterval}일)`;
   }
 
   const nextDueDate = new Date();

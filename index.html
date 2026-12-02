@@ -803,11 +803,13 @@
       </div>
 
       <div class="header-controls">
-        <!-- 하루 2시간(120분) 루틴 타이머 -->
-        <div class="timer-pill" title="하루 2시간(120분) 집중 루틴 타이머">
-          <span>⏱️ 2H 루틴</span>
-          <span class="timer-display" id="routineTimerDisplay">120:00</span>
-          <button class="btn-icon" style="padding:4px 9px; font-size:12px;" onclick="toggleRoutineTimer()" id="timerToggleBtn">▶ 시작</button>
+        <!-- 하루 90분(20·40·30분) 단계별 자동 알림 루틴 타이머 -->
+        <div class="timer-pill" title="20분(단어) → 40분(섀도잉) → 30분(발성교정) 자동 알림음 지원">
+          <span id="timerPhaseLabel" style="font-size:12px; color:var(--neon-yellow); font-weight:800;">STEP 1</span>
+          <span class="timer-display" id="routineTimerDisplay">90:00</span>
+          <button class="btn-icon" style="padding:4px 8px; font-size:12px;" onclick="toggleRoutineTimer()" id="timerToggleBtn">▶ 시작</button>
+          <button class="btn-icon" style="padding:4px 7px; font-size:11px;" onclick="resetRoutineTimer()" title="90분 타이머 초기화">↺</button>
+          <button class="btn-icon" style="padding:4px 7px; font-size:11px;" onclick="playPhaseChime('next')" title="알림음 미리 듣기">🔔</button>
         </div>
 
         <!-- 원어민 고품질 클라우드 Neural 성우 선택기 (모바일/PC 100% 동일 육성) -->
@@ -839,222 +841,174 @@
     </div>
   </header>
 
-  <main class="container">
-    <!-- 상단 히어로: 투트랙(Track A / Track B) 전환 & 에빙하우스 기억 각인 현황 -->
-    <section class="dashboard-hero">
-      <div class="hero-card">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <div>
-            <span style="font-size:12px; font-weight:800; color:var(--neon-cyan);">2-TRACK CURRICULUM SWITCHER</span>
-            <h2 style="font-size:19px; font-weight:800; margin-top:2px;">오늘 집중 훈련할 코스를 선택하세요 (중급+ 원어민 코어)</h2>
-          </div>
-          <button class="btn-icon" onclick="openAddCardModal()">➕ 나만의 표현 추가</button>
+  <main class="container" style="margin-top:14px;">
+    <!-- 초슬림 1줄 컨트롤 & 현황 바 (무스크롤 원스크린 학습 최적화!) -->
+    <section class="hero-card" style="padding:12px 16px; margin-bottom:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <button class="btn-primary" id="btnTrackA" style="padding:7px 12px; font-size:13px;" onclick="selectTrack('track_a')">☕ 프렌즈 시즌 1</button>
+          <button class="btn-icon" id="btnTrackB" style="padding:7px 12px; font-size:13px;" onclick="selectTrack('track_b')">💼 인터뷰·오피스</button>
+
+          <select id="episodeFilterSelect" class="form-input" style="margin:0; width:auto; max-width:260px; padding:7px 10px; font-size:12px; font-weight:700;" onchange="onEpisodeFilterChange()">
+            <option value="all">🏆 시즌 1 전편 24화 전체</option>
+            <option value="S01E01">☕ S01E01 · 파일럿 (첫 만남)</option>
+            <option value="S01E02">☕ S01E02 · 초음파 & 부모님</option>
+            <option value="S01E03">☕ S01E03 · 엄지손가락 & 금연</option>
+            <option value="S01E04">☕ S01E04 · 파자마 파티</option>
+            <option value="S01E05">☕ S01E05 · 빨래방 독립</option>
+            <option value="S01E06">☕ S01E06 · 조이 대역 오디션</option>
+            <option value="S01E07">☕ S01E07 · 뉴욕 대정전</option>
+            <option value="S01E08">☕ S01E08 · 할머니 장례식</option>
+            <option value="S01E09">☕ S01E09 · 첫 추수감사절</option>
+            <option value="S01E10">☕ S01E10 · 새해 전야 협정</option>
+            <option value="S01E11">☕ S01E11 · 챈들러 엄마 방문</option>
+            <option value="S01E12">☕ S01E12 · 라자냐 & 파올로</option>
+            <option value="S01E13">☕ S01E13 · 정신과 의사 로저</option>
+            <option value="S01E14">☕ S01E14 · 발렌타인데이</option>
+            <option value="S01E15">☕ S01E15 · 커리어 고민</option>
+            <option value="S01E16">☕ S01E16 · 쌍둥이 어슐라 1부</option>
+            <option value="S01E17">☕ S01E17 · 병원 & 예비아빠 2부</option>
+            <option value="S01E18">☕ S01E18 · 전설의 포커 대결</option>
+            <option value="S01E19">☕ S01E19 · 마르셀 대탈출</option>
+            <option value="S01E20">☕ S01E20 · 배리와 민디</option>
+            <option value="S01E21">☕ S01E21 · 가짜 모니카</option>
+            <option value="S01E22">☕ S01E22 · 피비의 임시 비서</option>
+            <option value="S01E23">☕ S01E23 · 아기 벤 탄생</option>
+            <option value="S01E24">☕ S01E24 · 시즌 1 최종화</option>
+          </select>
+
+          <select id="tierFilterSelect" class="form-input" style="margin:0; width:auto; max-width:170px; padding:7px 10px; font-size:12px; font-weight:700;" onchange="onTierFilterChange()">
+            <option value="all">🎯 전체 난이도</option>
+            <option value="core_1500">🔥 코어 1,500</option>
+            <option value="pro_4500">💎 프로 4,500</option>
+            <option value="master_10000">👑 마스터 10,000</option>
+          </select>
+
+          <button class="btn-icon" style="padding:7px 10px; font-size:12px;" onclick="openAddCardModal()">➕ 카드 추가</button>
         </div>
 
-        <div class="track-switcher">
-          <button class="track-btn active" id="btnTrackA" onclick="selectTrack('track_a')">
-            <span class="track-btn-badge">☕ TRACK A · FRIENDS SEASON 1 MASTER</span>
-            <div class="track-btn-title">프렌즈(Friends) 시즌 1 마스터 코스 (S01E01 ~ S01E10)</div>
-            <div class="track-btn-desc">넷플릭스 프렌즈 정주행 1:1 동기화! 에피소드별 필수 구동사·이디엄 & 중상급 어휘 완벽 정복</div>
-          </button>
-
-          <button class="track-btn" id="btnTrackB" onclick="selectTrack('track_b')">
-            <span class="track-btn-badge">💼 TRACK B · OFFICE, INTERVIEW & VLOG</span>
-            <div class="track-btn-title">브이로그 · 더 오피스 · 셀럽 인터뷰 코스</div>
-            <div class="track-btn-desc">더 오피스 실전 비즈니스 표현 + 토크쇼 인터뷰에서 원어민이 쓰는 지적인 중상급 어휘</div>
-          </button>
-        </div>
-
-        <!-- 시리즈별 세부 필터 칩 (모던패밀리 / 프렌즈 / 빅뱅이론 / 더오피스 / 셀럽인터뷰 / 브이로그) -->
-        <div id="seriesFilterBar" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; padding-top:12px; border-top:1px solid var(--border-color);"></div>
-
-        <!-- [방식 3번] 3단계 볼륨(코어 1500 / 프로 4500 / 마스터 10000) & 에피소드별(S01E01~) 정주행 필터 -->
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border-color);">
-          <div>
-            <label style="font-size:11px; font-weight:800; color:var(--neon-yellow);">🎯 3단계 마스터 로드맵 (난이도·볼륨)</label>
-            <select id="tierFilterSelect" class="form-input" style="margin-top:4px; margin-bottom:0; padding:8px 10px; font-size:13px; font-weight:700;" onchange="onTierFilterChange()">
-              <option value="all">전체 통합 (코어 1,500 ➔ 마스터 10,000)</option>
-              <option value="core_1500">🔥 STAGE 1 · 코어 1,500 (3주 집중 돌파)</option>
-              <option value="pro_4500">💎 STAGE 2 · 프로 4,500 (중상급 완성)</option>
-              <option value="master_10000">👑 STAGE 3 · 마스터 10,000 (교포 유창성)</option>
-            </select>
-          </div>
-          <div>
-            <label style="font-size:11px; font-weight:800; color:var(--neon-cyan);">☕ 프렌즈(Friends) 시즌 1 에피소드별 정주행 선택</label>
-            <select id="episodeFilterSelect" class="form-input" style="margin-top:4px; margin-bottom:0; padding:8px 10px; font-size:13px; font-weight:700;" onchange="onEpisodeFilterChange()">
-              <option value="all">🏆 프렌즈 시즌 1 전체 보기 (S01E01 ~ S01E10)</option>
-              <option value="S01E01">☕ S01E01 · 파일럿 (레이첼 가출 & 첫 만남)</option>
-              <option value="S01E02">☕ S01E02 · 초음파 & 부모님 방문</option>
-              <option value="S01E03">☕ S01E03 · 엄지손가락 & 챈들러 금연</option>
-              <option value="S01E04">☕ S01E04 · 파자마 파티 & 첫 월급</option>
-              <option value="S01E05">☕ S01E05 · 빨래방 독립 & 재니스</option>
-              <option value="S01E06">☕ S01E06 · 조이 대역 오디션</option>
-              <option value="S01E07">☕ S01E07 · 뉴욕 대정전 & 프렌드존</option>
-              <option value="S01E08">☕ S01E08 · 할머니 장례식 & 챈들러 바이브</option>
-              <option value="S01E09">☕ S01E09 · 첫 추수감사절 & 문 잠김</option>
-              <option value="S01E10">☕ S01E10 · 새해 전야 파티 협정</option>
-            </select>
-          </div>
+        <!-- 컴팩트 에빙하우스 실시간 KPI 배지 -->
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-size:12px; font-weight:700;">
+          <span>복습대기 <strong id="statDueCount" style="color:var(--neon-yellow); font-size:14px;">0</strong></span>
+          <span>각인완료 <strong id="statMasteredCount" style="color:var(--neon-green); font-size:14px;">0</strong></span>
+          <span style="display:none;" id="statDetoxCount">0 / 6회</span>
+          <span>21일 챌린지 <strong id="statStreakDays" style="color:var(--neon-cyan); font-size:14px;">Day 1 / 21</strong></span>
+          <span class="watermark-pill" id="licenseOwnerBadge">yopharm3821-hue</span>
         </div>
       </div>
-
-      <div class="hero-card">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-          <span style="font-size:13px; font-weight:800;">🧠 에빙하우스 망각곡선 (Ebbinghaus Cycle) 현황</span>
-          <span class="watermark-pill" id="licenseOwnerBadge">Licensed: MASTER-CREATOR</span>
-        </div>
-        <div class="stats-grid">
-          <div class="stat-box">
-            <div class="stat-label">오늘 각인 대기 카드</div>
-            <div class="stat-value" id="statDueCount" style="color:var(--neon-yellow);">0</div>
-            <div class="stat-sub">망각 직전 골든타임 복습</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-label">장기 기억 각인 완료</div>
-            <div class="stat-value" id="statMasteredCount" style="color:var(--neon-green);">0</div>
-            <div class="stat-sub">1초 신경 인출 성공</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-label">3단계 자막 디톡스</div>
-            <div class="stat-value" id="statDetoxCount">0 / 6회</div>
-            <div class="stat-sub">자막 의존도 0% 도전</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-label">3주(10회 근무) 아웃풋</div>
-            <div class="stat-value" id="statStreakDays" style="color:var(--neon-cyan);">Day 1 / 21</div>
-            <div class="stat-sub">매일 2시간 루틴 가동 중</div>
-          </div>
-        </div>
-      </div>
+      <div id="seriesFilterBar" style="display:none;"></div>
     </section>
 
-    <!-- 4대 과학적 훈련 모듈 탭 (하루 120분 자동 배분) -->
-    <nav class="module-tabs">
-      <button class="tab-btn active" onclick="switchTab('tab_neural', this)">
-        <span class="tab-time">STEP 1 · 30분</span>
-        <span>🧠 에빙하우스 망각곡선 & 문장 인출</span>
+    <!-- 4대 과학적 훈련 모듈 탭 (하루 90분: 20분 · 40분 · 30분 + 아웃풋 기록) -->
+    <nav class="module-tabs" style="margin-bottom:14px;">
+      <button class="tab-btn active" id="tabBtn_neural" style="padding:10px 12px;" onclick="switchTab('tab_neural', this)">
+        <span class="tab-time">STEP 1 · 20분</span>
+        <span>🧠 에빙하우스 단어 암기</span>
       </button>
-      <button class="tab-btn" onclick="switchTab('tab_detox', this)">
+      <button class="tab-btn" id="tabBtn_detox" style="padding:10px 12px;" onclick="switchTab('tab_detox', this)">
         <span class="tab-time">STEP 2 · 40분</span>
-        <span>🎬 2-2-2 자막 디톡스 & 섀도잉</span>
+        <span>🎬 2-2-2 넷플릭스 & 섀도잉</span>
       </button>
-      <button class="tab-btn" onclick="switchTab('tab_vocal', this)">
+      <button class="tab-btn" id="tabBtn_vocal" style="padding:10px 12px;" onclick="switchTab('tab_vocal', this)">
         <span class="tab-time">STEP 3 · 30분</span>
-        <span>🎙️ 발성포인트 교정 & 섀도잉 녹음</span>
+        <span>🎙️ 발성포인트 교정 & 녹음</span>
       </button>
-      <button class="tab-btn" onclick="switchTab('tab_output', this)">
-        <span class="tab-time">STEP 4 · 20분</span>
-        <span>🚀 3주 아웃풋 & 시리즈 상품화</span>
+      <button class="tab-btn" id="tabBtn_output" style="padding:10px 12px;" onclick="switchTab('tab_output', this)">
+        <span class="tab-time">BONUS · 기록</span>
+        <span>🚀 21일 챌린지 & 아웃풋</span>
       </button>
     </nav>
 
     <!-- ===================================================================
-         [STEP 1] 1초 신경 인출 (Neural Output) & 기억 각인 사이클 (Memory Lock)
+         [STEP 1] 안키(Anki) 정석 무스크롤 원스크린 에빙하우스 플래시카드
          =================================================================== -->
     <section id="tab_neural" class="module-panel active">
       <div class="flashcard-wrapper">
-        <!-- 메인 신경 인출 카드 -->
-        <div class="neural-card">
-          <div>
-            <div class="card-top-bar">
-              <div style="display:flex; align-items:center; gap:8px;">
-                <span class="brand-badge" id="cardTrackBadge">TRACK A</span>
-                <span class="brand-badge" id="cardIndexBadge">1 / 10</span>
-              </div>
-              <span class="memory-cycle-badge" id="cardCycleStatus">🌱 신규 각인 대상 (New)</span>
+        <!-- 메인 안키(Anki) 스타일 초간결 카드 (스크롤 0px · 고정 액션바!) -->
+        <div class="neural-card" style="padding:20px 22px; min-height:auto; gap:14px;">
+          <!-- 상단 메타바 -->
+          <div class="card-top-bar" style="margin-bottom:0;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span class="brand-badge" id="cardTrackBadge">☕ 프렌즈 S01E01</span>
+              <span class="brand-badge" id="cardIndexBadge">1 / 54</span>
+              <span id="cardTagsText" style="font-size:11px; color:var(--neon-cyan); font-weight:700;"></span>
             </div>
+            <span class="memory-cycle-badge" id="cardCycleStatus">🌱 새 카드</span>
+          </div>
 
-            <!-- 1단계: 한국어 상황 자극 제시 -->
-            <div class="kor-situation-box">
-              <div class="kor-situation-label">
-                <span>🎯 [1초 신경 인출 자극] 이 상황을 영어로 즉시 입 밖으로 말해보세요</span>
-                <span id="cardTagsText" style="color:var(--neon-cyan);"></span>
-              </div>
-              <div class="kor-situation-text" id="cardKorPrompt">
-                오늘 저녁 약속은 아쉽지만 다음 기회로 미뤄야 할 것 같아.
-              </div>
-            </div>
-
-            <!-- 2단계: 빈칸 문장 (Cloze) & 음성 힌트 -->
-            <div class="cloze-box">
-              <div style="font-size:12px; color:var(--text-secondary); margin-bottom:8px;">
-                단순 단어 뜻이 아닌 <strong>전체 문장 호흡</strong>으로 빈칸을 채워 소리 내어 말하세요
-              </div>
-              <div class="cloze-sentence" id="cardClozeSentence">
-                I'm afraid I'll have to _____ ___ _____ _____ on dinner tonight.
-              </div>
-              <div style="margin-top:14px; display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
-                <button class="btn-icon" onclick="speakCurrentCard(0.84)">🐢 0.8x 느리게</button>
-                <button class="btn-icon" onclick="speakCurrentCard(1.0)">🔊 원어민 Neural 음성</button>
-                <button class="btn-icon" style="border-color:var(--neon-cyan); color:var(--neon-cyan);" onclick="openNativeClipModalForCurrentCard()">🎬 실제 원어민 발음 영상 바로 재생</button>
-                <button class="btn-primary" id="btnRevealAnswer" onclick="revealCardAnswer()">👀 정답 & 원어민 뉘앙스 확인 (Space)</button>
-              </div>
-            </div>
-
-            <!-- 3단계: 정답 및 한국인 직역 함정 / 원어민 뉘앙스 해설 -->
-            <div class="answer-reveal-area" id="cardAnswerArea">
-              <div class="exp-header">
-                <div>
-                  <div class="exp-title" id="cardExpTitle">take a rain check</div>
-                  <div style="font-size:16px; font-weight:700; margin-top:4px;" id="cardFullSentence">
-                    I'm afraid I'll have to take a rain check on dinner tonight.
-                  </div>
-                </div>
-                <span class="exp-ipa" id="cardIpa">/teɪk ə ˈreɪn tʃek/</span>
-              </div>
-              <div class="nuance-item" id="cardLiteralTrap"></div>
-              <div class="nuance-item" id="cardNuanceTip"></div>
-              <div class="nuance-item" style="color:var(--text-secondary); font-size:13px;" id="cardSynonym"></div>
+          <!-- 앞면(문제): 한글 상황 + 빈칸 영어 문장 (한눈에 컴팩트하게!) -->
+          <div style="background:var(--bg-input); border-left:4px solid var(--accent-primary); padding:13px 16px; border-radius:12px;">
+            <div style="font-size:18px; font-weight:800; color:var(--text-primary); line-height:1.4;" id="cardKorPrompt">
+              딱히 말해줄 만한 대단한 얘기도 없어. 그냥 직장 동료일 뿐이야.
             </div>
           </div>
 
-          <!-- 하단: 기억 각인 사이클 (망각곡선 주기 자동 스케줄링 버튼) -->
-          <div>
-            <div style="font-size:12px; color:var(--text-secondary); text-align:center; margin-bottom:6px;">
-              입에서 1초 만에 나왔나요? <strong>기억 각인 주기(Memory Lock Cycle)</strong>를 선택하면 다음 복습일이 자동 세팅됩니다.
+          <div style="background:var(--bg-surface); border:1px dashed var(--border-color); border-radius:14px; padding:16px 14px; text-align:center;">
+            <div class="cloze-sentence" id="cardClozeSentence" style="font-size:21px; line-height:1.45;">
+              Come on, _____ _____ to _____. He's just some guy I work with!
             </div>
-            <div class="srs-buttons">
-              <button class="srs-btn again" onclick="gradeCard('again')">
-                <span class="srs-interval">즉시 재각인 (10분)</span>
-                🔁 입에서 안 나옴
+            <div style="margin-top:10px; display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+              <button class="btn-icon" style="padding:6px 11px; font-size:12px;" onclick="speakCurrentCard(0.84)">🐢 0.8x</button>
+              <button class="btn-icon" style="padding:6px 11px; font-size:12px;" onclick="speakCurrentCard(1.0)">🔊 듣기</button>
+              <button class="btn-icon" style="padding:6px 11px; font-size:12px; border-color:var(--neon-cyan); color:var(--neon-cyan);" onclick="openNativeClipModalForCurrentCard()">🎬 원어민 발음 영상</button>
+            </div>
+          </div>
+
+          <!-- 🔥 안키(Anki) 정석 고정 액션 영역: 스크롤 없이 바로 여기서 [정답 보기] ➔ [다시/어려움/알맞음/쉬움] 클릭! -->
+          <div id="ankiFrontActionBar">
+            <button class="btn-primary" id="btnRevealAnswer" style="width:100%; justify-content:center; padding:14px; font-size:16px; border-radius:14px;" onclick="revealCardAnswer()">
+              정답 보기 (Space)
+            </button>
+          </div>
+
+          <!-- 뒷면(평가): 정답 보기 누르면 바로 이 자리에 직관적인 안키 4버튼 등장! (단축키 1 / 2 / 3 / 4) -->
+          <div id="ankiBackActionBar" style="display:none;">
+            <div class="srs-buttons" style="margin-top:0;">
+              <button class="srs-btn again" style="padding:11px 6px;" onclick="gradeCard('again')">
+                <span class="srs-interval">10분 (1)</span>
+                <strong style="font-size:15px; color:var(--neon-red);">다시</strong>
               </button>
-              <button class="srs-btn hard" onclick="gradeCard('hard')">
-                <span class="srs-interval">1일 뒤 복습</span>
-                😓 버벅거리며 말함
+              <button class="srs-btn hard" style="padding:11px 6px;" onclick="gradeCard('hard')">
+                <span class="srs-interval">1일 (2)</span>
+                <strong style="font-size:15px; color:var(--neon-orange);">어려움</strong>
               </button>
-              <button class="srs-btn good" onclick="gradeCard('good')">
-                <span class="srs-interval">3일 뒤 복습</span>
-                ✅ 문장으로 인출 성공
+              <button class="srs-btn good" style="padding:11px 6px;" onclick="gradeCard('good')">
+                <span class="srs-interval">3일 (3)</span>
+                <strong style="font-size:15px; color:var(--neon-cyan);">알맞음</strong>
               </button>
-              <button class="srs-btn easy" onclick="gradeCard('easy')">
-                <span class="srs-interval">7~14일 뒤 복습</span>
-                ⚡ 1초 만에 완벽 인출
+              <button class="srs-btn easy" style="padding:11px 6px;" onclick="gradeCard('easy')">
+                <span class="srs-interval">7일 (4)</span>
+                <strong style="font-size:15px; color:var(--neon-green);">쉬움</strong>
               </button>
             </div>
-            <div style="display:flex; justify-content:space-between; margin-top:12px;">
-              <button class="btn-icon" onclick="prevCard()">◀ 이전 카드</button>
-              <button class="btn-icon" onclick="nextCard()">다음 카드 ▶</button>
+          </div>
+
+          <!-- 정답 상세 해설 영역 (버튼 아래에 배치해 평가 버튼이 절대 화면 밖으로 밀리지 않음!) -->
+          <div class="answer-reveal-area" id="cardAnswerArea" style="margin-bottom:0; padding:14px 16px;">
+            <div class="exp-header" style="margin-bottom:8px; padding-bottom:8px;">
+              <div>
+                <div class="exp-title" id="cardExpTitle" style="font-size:19px;"></div>
+                <div style="font-size:14px; font-weight:700; margin-top:2px;" id="cardFullSentence"></div>
+              </div>
+              <span class="exp-ipa" id="cardIpa" style="font-size:12px;"></span>
             </div>
+            <div class="nuance-item" id="cardLiteralTrap" style="font-size:13px; margin-bottom:6px;"></div>
+            <div class="nuance-item" id="cardNuanceTip" style="font-size:13px; margin-bottom:6px;"></div>
+            <div class="nuance-item" style="color:var(--text-secondary); font-size:12px; margin-bottom:0;" id="cardSynonym"></div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; padding-top:4px;">
+            <button class="btn-icon" style="padding:6px 12px; font-size:12px;" onclick="prevCard()">◀ 이전</button>
+            <span style="font-size:11px; color:var(--text-muted);">키보드 단축키: Space(정답) · 1(다시) · 2(어려움) · 3(알맞음) · 4(쉬움)</span>
+            <button class="btn-icon" style="padding:6px 12px; font-size:12px;" onclick="nextCard()">다음 ▶</button>
           </div>
         </div>
 
         <!-- 우측: 기억 각인 스케줄 큐 & 구문 리스트 -->
-        <div class="hero-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+        <div class="hero-card" style="padding:16px; display:flex; flex-direction:column; justify-content:space-between;">
           <div>
-            <h3 style="font-size:17px; font-weight:800; margin-bottom:6px;">📋 현재 트랙 기억 각인 큐 (Queue)</h3>
-            <p style="font-size:12px; color:var(--text-secondary); margin-bottom:14px;">
-              클릭하면 해당 카드로 즉시 이동하며, 평가에 따라 복습 주기가 자동 기록됩니다.
-            </p>
-            <div id="cardQueueList" style="display:flex; flex-direction:column; gap:8px; max-height:380px; overflow-y:auto; padding-right:4px;"></div>
-          </div>
-
-          <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border-color);">
-            <div style="font-size:12px; font-weight:700; color:var(--neon-cyan); margin-bottom:6px;">
-              💡 왜 '단어 뜻'이 아니라 '1초 신경 인출'인가요?
-            </div>
-            <p style="font-size:12px; color:var(--text-secondary); line-height:1.5;">
-              눈으로 영어 단어를 보고 한국어 뜻을 떠올리는 것은 '독해'일 뿐 회화가 되지 않습니다. 한국어 상황을 보고 <strong>전체 영어 문장 속에서 핵심 숙어를 1초 안에 입으로 뱉어내는 신경 회로</strong>를 만들어야 교포처럼 자연스러운 뉘앙스가 나옵니다.
-            </p>
+            <h3 style="font-size:15px; font-weight:800; margin-bottom:8px;">📋 학습 카드 리스트</h3>
+            <div id="cardQueueList" style="display:flex; flex-direction:column; gap:6px; max-height:420px; overflow-y:auto; padding-right:4px;"></div>
           </div>
         </div>
       </div>
@@ -1382,16 +1336,16 @@
     </section>
 
     <!-- ===================================================================
-         [STEP 4] 3주(10회 근무 기간) 아웃풋 기록장 & 유튜브 상품화 패키지 센터
+         [STEP 4] 21일 습관 챌린지 & 데일리 아웃풋 기록장
          =================================================================== -->
     <section id="tab_output" class="module-panel">
       <div class="dashboard-hero">
-        <!-- 좌측: 3주(21일) 매일 2시간 아웃풋 체크 & 한 줄 영작 일지 -->
+        <!-- 좌측: 21일 매일 90분 루틴 체크 & 한 줄 영작 일지 -->
         <div class="hero-card">
-          <span style="font-size:12px; font-weight:800; color:var(--neon-cyan);">12/21 ~ 3주 근무 기간 집중 프로젝트</span>
-          <h3 style="font-size:19px; font-weight:800; margin-top:2px; margin-bottom:10px;">📅 21일(하루 2시간) 루틴 체크 & 오늘의 아웃풋 영작</h3>
+          <span style="font-size:12px; font-weight:800; color:var(--neon-cyan);">21-DAY FLUENCY CHALLENGE</span>
+          <h3 style="font-size:19px; font-weight:800; margin-top:2px; margin-bottom:10px;">📅 21일(하루 90분) 루틴 체크 & 오늘의 아웃풋 영작</h3>
           <p style="font-size:13px; color:var(--text-secondary); margin-bottom:14px;">
-            오늘 배운 숙어 2~3개를 활용해 내 실제 일상(근무, 남편과의 대화, 브이로그)을 1~2문장으로 남겨보세요. 이 기록이 그대로 유튜브 영상의 <strong>Before & After 증거 자료</strong>가 됩니다.
+            오늘 배운 표현 2~3개를 활용해 나만의 일상 문장을 1~2줄로 남겨보세요. 매일 쌓이는 기록이 확실한 스피킹 성장 포트폴리오가 됩니다.
           </p>
 
           <!-- 21일 잔디 그리드 -->
@@ -1580,11 +1534,29 @@
   </div>
   <script async src="https://youglish.com/public/emb/widget.js" charset="utf-8"></script>
 
+  <!-- =====================================================================
+       모달 5: 단계 전환 자동 알림 팝업 (20분 → STEP 2 / 60분 → STEP 3 / 90분 완료)
+       ===================================================================== -->
+  <div class="modal-backdrop" id="phaseAlertModal">
+    <div class="modal-card" style="text-align:center; max-width:460px;">
+      <div style="font-size:44px; margin-bottom:8px;" id="phaseAlertIcon">🔔</div>
+      <span class="brand-badge" id="phaseAlertBadge">STEP 전환 알림</span>
+      <h3 style="font-size:21px; font-weight:800; margin:10px 0 8px;" id="phaseAlertTitle">STEP 1 (20분) 완료!</h3>
+      <p style="font-size:14px; color:var(--text-secondary); margin-bottom:20px; line-height:1.6;" id="phaseAlertBody">
+        단어 암기 20분이 지났습니다. 이제 STEP 2 (넷플릭스 프렌즈 섀도잉 40분)로 넘어가세요!
+      </p>
+      <div style="display:flex; gap:10px; justify-content:center;">
+        <button class="btn-primary" id="phaseAlertActionBtn" onclick="goToNextPhaseFromAlert()">다음 단계로 바로 이동 ▶</button>
+        <button class="btn-icon" onclick="closePhaseAlertModal()">닫기</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 유튜브 공식 IFrame API (랭플릭스·케이크 방식 구간반복 플레이어 엔진) -->
   <script src="https://www.youtube.com/iframe_api"></script>
 
-  <!-- 데이터 및 코어 스크립트 로드 (브라우저 캐시 강제 갱신 v6.0 Friends Master) -->
-  <script src="./data/fluent_db.js?v=6.0"></script>
-  <script src="./app.js?v=6.0"></script>
+  <!-- 데이터 및 코어 스크립트 로드 (브라우저 캐시 강제 갱신 v7.1 Phase Chime Alert) -->
+  <script src="./data/fluent_db.js?v=7.1"></script>
+  <script src="./app.js?v=7.1"></script>
 </body>
 </html>
